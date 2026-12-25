@@ -1,0 +1,91 @@
+// Trainyard for Omni-bot. The waypoints and the posts in trainyard_goals.gm
+// are generated: python3 tools/trainyard_waypoints.py <pk3> omnibot
+// Stage 1: Allies dynamite the track switch. Stage 2: the flank gates open and
+// Allies dynamite the blocker carriage; the side gate falls with the generator.
+// Stage 3: the runaway train breaks a way into the canal; Allies build the beacon.
+global Map =
+{
+	Stage = 1,
+
+	Switch_Destroyed = function()
+	{
+		Map.Stage = 2;
+		Wp.SetWaypointFlag( "gate_works_entry", "closed", false );
+		Wp.SetWaypointFlag( "gate_wash_entry", "closed", false );
+		Map.SetGoals();
+		Util.MapDebugPrint( "Switch_Destroyed" );
+	},
+
+	Canal_Open = function()
+	{
+		Map.Stage = 3;
+		// What the train broke or opened on its way. The carriage is gone, and its floor with it.
+		foreach ( i and gate in { "rail_gate_east", "rail_gate_west", "wash_gate_west", "runaway_block_a",
+			"runaway_block_b", "runaway_barricade", "runaway_wall", "runaway_wall2" } )
+		{
+			Wp.SetWaypointFlag( "gate_" + gate, "closed", false );
+		}
+		Wp.SetWaypointFlag( "gate_carriage", "closed", true );
+		Map.SetGoals();
+		Util.MapDebugPrint( "Canal_Open" );
+	},
+
+	Generator_Destroyed = function()
+	{
+		Wp.SetWaypointFlag( "gate_side_gate", "closed", false );
+		Util.MapDebugPrint( "Generator_Destroyed" );
+	},
+
+	Generator_Repaired = function()
+	{
+		Wp.SetWaypointFlag( "gate_side_gate", "closed", true );
+		Util.MapDebugPrint( "Generator_Repaired" );
+	},
+
+	East_Gate_Built = function()
+	{
+		Wp.SetWaypointFlag( "gate_east_gate", "closed", true );
+	},
+
+	East_Gate_Destroyed = function()
+	{
+		Wp.SetWaypointFlag( "gate_east_gate", "closed", false );
+	},
+
+	SetGoals = function()
+	{
+		foreach ( stage and name in { "switch", "carriage", "beacon" } )
+		{
+			SetAvailableMapGoals( TEAM.ALLIES, Map.Stage == stage + 1, "ATTACK_" + name + ".*" );
+			SetAvailableMapGoals( TEAM.AXIS, Map.Stage == stage + 1, "DEFEND_" + name + ".*" );
+		}
+		// Out of reach until their stage: bots would set out for them all the same.
+		SetAvailableMapGoals( TEAM.ALLIES, Map.Stage == 1, "PLANT_Track_Switch" );
+		SetAvailableMapGoals( TEAM.ALLIES, Map.Stage == 2, "PLANT_Blocker_Carriage" );
+		SetAvailableMapGoals( TEAM.ALLIES, Map.Stage == 3, { "BUILD_Radio_Beacon", "BUILD_Command_Post", "PLANT_Command_Post" } );
+		SetAvailableMapGoals( TEAM.AXIS, Map.Stage == 3, { "PLANT_Radio_Beacon", "BUILD_Command_Post", "PLANT_Command_Post" } );
+	},
+};
+
+global OnMapLoad = function()
+{
+	OnTrigger( "Switch destroyed! Flank gates open. Plant inside the carriage!", Map.Switch_Destroyed );
+	OnTrigger( "The way to the canal is open! Build the radio beacon on the helipad!", Map.Canal_Open );
+	OnTrigger( "Generator destroyed! The Side Gate is down!", Map.Generator_Destroyed );
+	OnTrigger( "Generator repaired! The Side Gate is up!", Map.Generator_Repaired );
+	OnTrigger( "East gate built!", Map.East_Gate_Built );
+	OnTrigger( "East gate destroyed!", Map.East_Gate_Destroyed );
+
+	Util.SetMaxUsers( 1, { "DEFEND_.*", "ATTACK_.*" } );
+	SetMapGoalProperties( "ATTACK_.*", { MinCampTime=8, MaxCampTime=20 } );
+	SetMapGoalProperties( "DEFEND_.*", { MinCampTime=15, MaxCampTime=35 } );
+
+	SetAvailableMapGoals( 0, false, { "ATTACK_.*", "DEFEND_.*" } );
+	Map.SetGoals();
+	Util.MapDebugPrint( "OnMapLoad" );
+};
+
+global OnBotJoin = function( bot )
+{
+	bot.TargetBreakableDist = 100.0;
+};

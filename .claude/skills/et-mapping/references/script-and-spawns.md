@@ -1,0 +1,47 @@
+# Map script, spawns and stages
+
+Script blocks are Python lists made into text by `logic._block`; `script()` in `layouts/trainyard.py` joins them. `claude_map/checks.py` checks actions, triggers, targets and spawn names at build time. If it rejects an action you believe in, look it up in the engine source (`src/game/g_script.c` in the local clone) and extend the list.
+
+## Engine facts that cost us a build
+
+**Start of a round**
+- Entities are not all there in the first moment: begin their spawn events with `wait 200`. A mover hidden at spawn must wait 200 ms, since the engine links it again after 100.
+- The game puts the first players down before `setautospawn` has run, near the first spawn marker in the map's order. Switch later starts on after half a second.
+- Warmup runs the spawn scripts as well, so a log shows them twice.
+
+**Objectives**
+- A constructible needs a parent `trigger_objective_info`. An `origin` key on a `func_constructible` stops it being drawn.
+- `constructible_class`: 2 falls to satchels and dynamite, 3 to dynamite only, 1 to every explosive.
+- `constructible_chargebarreq 1.5` sets the cost in charge bars. Engineers with the stamina skill pay two thirds.
+- Damage by grenades and airstrikes: an unseen `script_mover` hull with health round the object, whose death runs `kill`. A scripted kill raises no `death` event; call your own trigger. `tools/gentest.py` proves the whole pattern, including why the object needs a buried brush for blasts to see it.
+- To remove an objective's icon, `delete` its trigger. `setstate invisible` leaves it.
+- A construction's sign is lost if its zone is off at the start; `marks()` in `layouts/trainyard_stage3.py` stands in until something is built.
+
+**Sounds and smoke**
+- `disablespeaker` works on speaker scripts only. Toggle a looping `target_speaker` with `alertentity`.
+- Sounds fade to nothing about 1330 units away. For the whole map use a sound script with `global`.
+- `target_smoke` reads a puff's life from `speed`; `time` does nothing.
+
+**Winning**
+- One place sets the winner and ends the round, guarded by an `accum`, so an objective triggered twice counts once.
+
+## Spawns
+
+Positions are the user's. The rest is engine behaviour:
+
+- `alertentity` on a spawn group turns it on, and a second time turns it off.
+- Both teams share one row of numbers for `setspawnpt`, in the order of the `team_WOLF_objective` markers in the map. Give the low numbers to those who need them. What a player types must be what `listspawnpt` and the fireteam list show.
+- 0 is automatic: point `setautospawn` at the foremost start as the round moves on. Most players never type anything else, so the others are for going back or avoiding the command post.
+- Starts of which only one is open at a time can share a marker.
+- Give each place in a start an `id`, counted from 1 in every start, front row first (`number_spawns()`).
+- A team loses a start with its stage.
+
+## Stages
+
+Keep the state in `game_manager` with an `accum`, and move on with one trigger per stage that sets objective status, main objective, gates, zones and starts together. `transition()` in `layouts/trainyard.py` is the example. Switch zones of later stages off at the start, and test that nothing counts early.
+
+Put options for servers in one commented block in the spawn event, one line each. A server overrides the script with its own copy in `mapscripts/`; the `nolast` and `flat` checks do exactly that.
+
+## Trainyard only
+
+Clock 12 minutes for the whole map, set once. Respawn 30 s for Axis, 20 s for Allies, as nearly every competitive map script has it. `STARTS` has the marker order. Axis 1 and 2 are the second and third stage's starts, Allies 3 is their one "Allied Spawn", 4 is the command post, 5 is Gas Works.

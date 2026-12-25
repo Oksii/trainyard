@@ -1,0 +1,340 @@
+global _MG =
+{
+	DEFEND_switch_1 =
+	{
+		AimVectors =
+		{
+			Vec3(0.886, 0.456, -0.078),
+		},
+		Position = Vec3(256.000, 80.000, 202.125),
+	},
+	DEFEND_switch_2 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.997, 0.033, -0.065),
+		},
+		Position = Vec3(576.000, 144.000, 202.125),
+	},
+	DEFEND_switch_3 =
+	{
+		AimVectors =
+		{
+			Vec3(0.355, 0.934, -0.031),
+		},
+		Position = Vec3(256.000, -208.000, 202.125),
+	},
+	DEFEND_switch_4 =
+	{
+		AimVectors =
+		{
+			Vec3(0.892, 0.451, -0.027),
+		},
+		Position = Vec3(0.000, -48.000, 202.125),
+	},
+	DEFEND_switch_5 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.939, 0.342, -0.025),
+		},
+		Position = Vec3(848.000, -16.000, 202.125),
+	},
+	DEFEND_switch_6 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.996, -0.091, -0.019),
+		},
+		Position = Vec3(1024.000, 208.000, 202.125),
+	},
+	DEFEND_switch_7 =
+	{
+		AimVectors =
+		{
+			Vec3(0.991, 0.135, -0.019),
+		},
+		Position = Vec3(-240.000, 64.000, 202.125),
+	},
+	DEFEND_switch_8 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.926, 0.378, -0.015),
+		},
+		Position = Vec3(1152.000, -160.000, 202.125),
+	},
+	ATTACK_switch_1 =
+	{
+		AimVectors =
+		{
+			Vec3(0.986, 0.169, -0.011),
+		},
+		Position = Vec3(-672.000, -32.000, 202.125),
+	},
+	ATTACK_switch_2 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.999, 0.051, -0.011),
+		},
+		Position = Vec3(1440.000, 96.000, 202.125),
+	},
+	ATTACK_switch_3 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.948, 0.319, -0.012),
+		},
+		Position = Vec3(1312.000, -160.000, 202.125),
+	},
+	ATTACK_switch_4 =
+	{
+		AimVectors =
+		{
+			Vec3(0.997, -0.079, -0.013),
+		},
+		Position = Vec3(-544.000, 224.000, 202.125),
+	},
+	ATTACK_switch_5 =
+	{
+		AimVectors =
+		{
+			Vec3(0.934, 0.358, -0.014),
+		},
+		Position = Vec3(-416.000, -160.000, 202.125),
+	},
+	ATTACK_switch_6 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.997, -0.073, -0.015),
+		},
+		Position = Vec3(1184.000, 208.000, 202.125),
+	},
+	DEFEND_beacon_1 =
+	{
+		AimVectors =
+		{
+			Vec3(0.157, -0.953, 0.259),
+		},
+		Position = Vec3(-4496.000, -3952.000, -2.875),
+	},
+	DEFEND_beacon_2 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.963, 0.104, 0.249),
+		},
+		Position = Vec3(-4304.000, -4128.000, -2.875),
+	},
+	DEFEND_beacon_3 =
+	{
+		AimVectors =
+		{
+			Vec3(0.047, 0.979, 0.200),
+		},
+		Position = Vec3(-4480.000, -4320.000, -2.875),
+	},
+	DEFEND_beacon_4 =
+	{
+		AimVectors =
+		{
+			Vec3(0.970, 0.151, 0.191),
+		},
+		Position = Vec3(-4688.000, -4144.000, -2.875),
+	},
+	DEFEND_beacon_5 =
+	{
+		AimVectors =
+		{
+			Vec3(0.693, 0.713, 0.106),
+		},
+		Position = Vec3(-4752.000, -4400.000, -2.875),
+	},
+	DEFEND_beacon_6 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.364, -0.926, 0.104),
+		},
+		Position = Vec3(-4320.000, -3728.000, -2.875),
+	},
+	DEFEND_beacon_7 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.628, 0.772, 0.103),
+		},
+		Position = Vec3(-4208.000, -4432.000, -2.875),
+	},
+	DEFEND_beacon_8 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.887, -0.451, 0.102),
+		},
+		Position = Vec3(-4096.000, -3920.000, -2.875),
+	},
+	ATTACK_beacon_1 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.302, -0.940, 0.156),
+		},
+		Position = Vec3(-4080.000, -2896.000, -161.842),
+	},
+	ATTACK_beacon_2 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.513, -0.843, 0.161),
+		},
+		Position = Vec3(-3936.000, -3232.000, -127.442),
+	},
+	ATTACK_beacon_3 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.287, -0.949, 0.129),
+		},
+		Position = Vec3(-4176.000, -3136.000, -92.492),
+	},
+	ATTACK_beacon_4 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.957, -0.286, -0.043),
+		},
+		Position = Vec3(-3568.000, -3840.000, 80.803),
+	},
+	ATTACK_beacon_5 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.866, 0.498, 0.050),
+		},
+		Position = Vec3(-3744.000, -4528.000, -1.875),
+	},
+	ATTACK_beacon_6 =
+	{
+		AimVectors =
+		{
+			Vec3(0.996, -0.060, -0.063),
+		},
+		Position = Vec3(-5232.000, -4064.000, 88.125),
+	},
+	DEFEND_carriage_1 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.640, -0.752, -0.157),
+		},
+		Position = Vec3(-3552.000, 64.000, 254.699),
+	},
+	DEFEND_carriage_2 =
+	{
+		AimVectors =
+		{
+			Vec3(0.000, 0.990, 0.144),
+		},
+		Position = Vec3(-3632.000, -256.000, 202.125),
+	},
+	DEFEND_carriage_3 =
+	{
+		AimVectors =
+		{
+			Vec3(0.468, -0.877, 0.107),
+		},
+		Position = Vec3(-3776.000, 240.000, 202.125),
+	},
+	DEFEND_carriage_4 =
+	{
+		AimVectors =
+		{
+			Vec3(0.816, 0.568, 0.105),
+		},
+		Position = Vec3(-3888.000, -208.000, 202.125),
+	},
+	DEFEND_carriage_5 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.991, -0.089, 0.097),
+		},
+		Position = Vec3(-3296.000, 0.000, 202.125),
+	},
+	DEFEND_carriage_6 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.644, -0.760, 0.083),
+		},
+		Position = Vec3(-3376.000, 272.000, 202.125),
+	},
+	DEFEND_carriage_7 =
+	{
+		AimVectors =
+		{
+			Vec3(0.907, -0.414, 0.072),
+		},
+		Position = Vec3(-4048.000, 160.000, 202.125),
+	},
+	DEFEND_carriage_8 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.098, 0.986, 0.133),
+		},
+		Position = Vec3(-3584.000, -512.000, 170.125),
+	},
+	ATTACK_carriage_1 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.912, -0.410, 0.030),
+		},
+		Position = Vec3(-2640.000, 416.000, 202.125),
+	},
+	ATTACK_carriage_2 =
+	{
+		AimVectors =
+		{
+			Vec3(0.995, 0.092, 0.031),
+		},
+		Position = Vec3(-4688.000, -128.000, 202.125),
+	},
+	ATTACK_carriage_3 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.990, 0.139, 0.031),
+		},
+		Position = Vec3(-2592.000, -176.000, 202.125),
+	},
+	ATTACK_carriage_4 =
+	{
+		AimVectors =
+		{
+			Vec3(0.914, 0.405, 0.031),
+		},
+		Position = Vec3(-4576.000, -448.000, 202.868),
+	},
+	ATTACK_carriage_5 =
+	{
+		AimVectors =
+		{
+			Vec3(0.976, -0.213, 0.034),
+		},
+		Position = Vec3(-4576.000, 176.000, 202.125),
+	},
+	ATTACK_carriage_6 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.159, -0.985, 0.062),
+		},
+		Position = Vec3(-3488.000, 864.000, 179.325),
+	},
+	Version = 1,
+};

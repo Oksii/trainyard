@@ -1,0 +1,15 @@
+// Prints every bot's place and goal once a second, for tools/omnibot_server.py bots.
+global TrackBots = function()
+{
+	while (true)
+	{
+		foreach (id and bot in BotTable)
+		{
+			p = bot.GetPosition();
+			g = bot.GetHighLevelGoalName();
+			print("TRK", GetTime(), bot.Name, bot.GetTeam(), bot.GetClass(), p.x, p.y, p.z, g);
+		}
+		sleep(1);
+	}
+};
+thread(TrackBots);
