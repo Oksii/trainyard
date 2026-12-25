@@ -324,6 +324,21 @@ textures/ty_switch/leaves
         rgbGen const ( 0.27 0.31 0.26 )
     }
 }
+textures/ty_switch/bark
+{
+    qer_editorimage models/mapobjects/tree_temperate_sd/trunk_temperate.tga
+    surfaceparm woodsteps
+    {
+        map $lightmap
+        rgbGen identity
+    }
+    {
+        map models/mapobjects/tree_temperate_sd/trunk_temperate.tga
+        tcMod transform 0 1 1 0 0 0
+        blendFunc filter
+        rgbGen identity
+    }
+}
 textures/ty_switch/leaves_heart
 {
     qer_editorimage textures/ty_switch/leaves_heart.jpg

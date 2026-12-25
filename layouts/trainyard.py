@@ -76,12 +76,15 @@ class Branch:
                 cross = self.size*.5*i
                 X = x+cos(self.angle)*along-sin(self.angle)*cross
                 Y = y+sin(self.angle)*along+cos(self.angle)*cross
-                Z = z+self.size*(j*.5-.25)
-                row.append(f'( {X:.1f} {Y:.1f} {Z:.1f} {(i+1)/2} {1-j/2} )')
+                # The lowest tenth of the picture is a cut-off stem, which hung in the air under the crown.
+                up = max(j/2, .1)
+                Z = z+self.size*(up-.25)
+                row.append(f'( {X:.1f} {Y:.1f} {Z:.1f} {(i+1)/2} {1-up} )')
             yield '( '+' '.join(row)+' )'
         yield ')\n}\n}'
 
 TURF = 'temperate_sd/grass_path1'
+BARK = 'ty_switch/bark'
 # Straight tracks east of u 133. West of it they bend a quarter turn left, to the south, and end at the barricade on
 # the broken bridge; west_curve() lays the bend and layouts/trainyard_runaway.py what lies beyond.
 TRACKS = [(133,253,v) for v in (1016,1021,1026)]
@@ -1860,7 +1863,7 @@ class Yard:
         x, y = xy(u, v)
         # Trunk and limbs grow thinner outward: square beams stuck out of the crown.
         stem = lambda r, z: [(x+r*cos(i*tau/8), y+r*sin(i*tau/8), z) for i in range(8)]
-        self.brushes.append(loft(stem(15, floor-28), stem(6, floor+h*.7), WOOD, detail=True))
+        self.brushes.append(loft(stem(15, floor-28), stem(6, floor+h*.7), BARK, detail=True))
         # A solid, leafy heart hides the cards and the yard behind it; the cards round it make the outline. Eighteen
         # cards and no heart cost a fifth of the frame from inside a crown (stand.py).
         ring = lambda r, z: [(x+h*r*cos(k*tau/7+u), y+h*r*sin(k*tau/7+u), floor+h*z) for k in range(7)]
@@ -1868,14 +1871,16 @@ class Yard:
             self.brushes.append(loft(ring(*low), ring(*high), 'ty_switch/leaves_heart', detail=True))
         for i in range(9):
             t = i*2.4+u
-            r = h*(.19+.03*(i%3))
+            # Narrower to the top: all of one width, the crown was a square block.
+            dome = 1-.3*(i/8)**2
+            r = h*(.19+.03*(i%3))*(1-.55*(i/8)**2)
             centre = (x+r*cos(t), y+r*sin(t), floor+h*(.48+i*.043))
             # Lean the limbs away from the trunk, with the leaves on the tips.
             start = [(x+dx, y+dy, floor+h*(.28+i*.035)) for dx, dy in [(-5, -5), (5, -5), (5, 5), (-5, 5)]]
             mx, my, mz = (sum(q[k] for q in start)/4 for k in range(3))
             end = [(mx+(X-mx)*.35+r*cos(t), my+(Y-my)*.35+r*sin(t), Z+.2*h) for X, Y, Z in start]
-            self.brushes.append(loft(start, end, WOOD, detail=True))
-            self.brushes.append(Branch(centre, t+1.57*(i%2), .59*h))
+            self.brushes.append(loft(start, end, BARK, detail=True))
+            self.brushes.append(Branch(centre, t+1.57*(i%2), .59*h*dome))
 
     def banks(self):
         B = self.box
@@ -2360,8 +2365,8 @@ class Yard:
         # The stair yard ends at the south wall, which now runs on flush to the annex.
         B(171,1032,180,1054,BASE,178,TURF,True)
         # The wash wall runs on to the lane, closing the pocket beside it. It stops short of the moved building's
-        # corner pilaster.
-        B(253,1029.15,255.5,1031.6,BASE,414,WALL,True)
+        # corner pilaster. On to the fence and the brick beside it: a slit of 12 units was left.
+        B(253,1029.15,255.5,1032.2,BASE,414,WALL,True)
 
     def ftl_shell(self):
         B = self.box

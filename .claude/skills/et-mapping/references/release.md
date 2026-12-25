@@ -16,7 +16,7 @@ On the finished build. The build itself already checks assets, script, leaks and
 | Memory: vis, light, textures | `check_trainyard.py hunk` |
 | Before a new version | all of them |
 
-**Every stance.** Players crouch, go prone, jump, and are thrown about by boosts and blasts. So a view counts as good only when it is good prone, crouched, standing, jumping, and at twice a jump's height (`hidden.STANCES`). This holds for holes (`check_seen.py`: none at all, in any stance) and for frame times (`stand.py --stances`: the worst stance is the view's time). Every camera of every review demo stays in the set for good.
+**Every stance.** Players crouch, go prone, jump, and are thrown about by boosts and blasts. So a view counts as good only when it is good prone, crouched, standing, jumping, and at twice a jump's height (`hidden.STANCES`). This holds for holes (`check_seen.py`: none at all, in any stance), for things far behind the sky that show in it (the same tool: at most .3% of the picture, from where a player's eyes can be: at most a double jump over the bots' waypoints) and for frame times (`stand.py --stances`: the worst stance is the view's time). Every camera of every review demo stays in the set for good.
 
 ```sh
 python3 tools/check_trainyard.py MODE

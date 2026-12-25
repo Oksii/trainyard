@@ -1621,7 +1621,8 @@ def spawn(yard):
           foot=BANK, base=(1, BRICK), timber=1)
     Y.box(39.6, 0, 40.6, 18.2, BASE, 40, CAST)
     Y.box(39.5, -.02, 40.8, 18.3, 40, 49, CONCRETE)
-    Y.box(39.6, -1, 41, 20, 49, 220, CLIP)
+    # The clips stand over the whole of the walls' caps: one stood on the lip of this one.
+    Y.box(39.4, -1, 41, 20, 49, 220, CLIP)
     # Behind the end wall a water tower and one tree, no more house fronts.
     x, y = Y.at(44, 10)
     for p, q in ((-1.7, -1.7), (1.7, -1.7), (1.7, 1.7), (-1.7, 1.7)):
@@ -1634,7 +1635,13 @@ def spawn(yard):
     cylinder(yard, RUST, x, y, 244, 344, 70, wrap=4)
     turned(yard, ROOF, [(0, 76), (26, 38), (44, .01)], (*P(x, y), 344), wrap=4)
     tube(yard, IRON, [(*P(x, y), BASE), (*P(x, y), 244)], 6)
-    yard.tree(*Y.at(43.4, 3.4), 330, -60)
+    yard.tree(*Y.at(43.4, 3.4), 290, 72)
+    # An embankment behind it all, up to the sky: over the wall one saw where the ground ends.
+    corner, end = Y.at(47, 19.4), (271.4, 1195.6)
+    Y.prism([(40.9, BASE), (46.6, BASE), (46.6, 150), (40.9, 20)], 't', -7, 19.4, ty.TURF)
+    Y.prism([(-6.6, BASE), (-1.5, BASE), (-1.5, 20), (-6.6, 150)], 's', 40.7, 46.6, ty.TURF)
+    G, n = Frame.along(yard, corner, end)
+    G.prism([(.4, BASE), (6.5, BASE), (6.5, 20), (.4, 150)], 's', 0, n, ty.TURF)
     pilasters(Y, '-s', 39.6, (1, 6, 11, 16), BANK, 34, CAST)
     Y.crate(4, .5, BANK, 2.4)
     Y.crate(27, .5, BANK, 2.3, True)
@@ -1651,7 +1658,7 @@ def spawn(yard):
     C, long = Frame.along(yard, (237.6, 1209.6), (263.4, 1191.4))
     C.box(-.6, -1.6, long+4, 0, BASE, 40, STONE)
     C.box(-.6, -1.8, long+4, .3, 40, 50, CONCRETE)
-    C.box(-.6, -1.6, long+4, 0, 50, 260, CLIP)
+    C.box(-.6, -1.6, long+4, .4, 50, 260, CLIP)
     # A row of grain silos behind it, with a gallery over their tops and the lift they are filled by.
     for i, s in enumerate((11.4, 17.2, 23)):
         cylinder(yard, SILO, *C.at(s, -5), BASE, 318, 78, wrap=4)
@@ -1668,12 +1675,12 @@ def spawn(yard):
     Z, far = Frame.along(yard, (258.5, 1186.4), C.at(long-6.1, -.5))
     Z.box(0, -.4, far, .5, BASE, 40, STONE)
     Z.box(-.1, -.5, far, .6, 40, 50.5, CONCRETE)
-    Z.box(0, -.4, far, .5, 50, 260, CLIP)
+    Z.box(-.1, -.5, far, .7, 50, 260, CLIP)
     # From there to the yard's end wall.
     Q, far = Frame.along(yard, (237.3, 1209.2), (249.2, 1226))
     Q.box(-.2, -.3, far, 1, BASE, 40, CAST)
     Q.box(-.3, -.45, far+.2, 1.1, 40, 49.6, CONCRETE)
-    Q.box(-.2, -.3, far, 1, 49, 260, CLIP)
+    Q.box(-.3, -.55, far+.2, 1.1, 49, 260, CLIP)
     pilasters(Q, '-t', -.3, (6.6, 12.4, 18.6), BANK, 34, CAST)
     # Round the corner a tower of boards on braced stilts, with an open chute over the wall down into the yard and a
     # low shed against its foot, as on the stock map radar (no closed conveyor).

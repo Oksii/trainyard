@@ -29,6 +29,7 @@ import numpy as np
 SHADERS, PLANES, NODES, LEAFS, LEAFSURFS, MODELS, BRUSHES, SIDES, VERTS, INDEXES, SURFACES, VIS = \
     1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 13, 16
 LEAFBRUSHES = 6
+SKY = 4                 # surface flag
 GRID = 224, 224, 160    # size of a group
 STEP = 80, 80, 56       # distance between the points a leaf is looked from
 # Points a leaf: with 4 and 60 thin slots and the largest leaves missed up to a fifth of the picture (a7 to a9).
@@ -86,13 +87,13 @@ def add(path, scripts, see_through, seed=1, report=print, eyes=()):
     lo, hi = np.zeros((len(surfaces), 3)), np.zeros((len(surfaces), 3))
     for i in range(first, first+count):
         s = surfaces[i]
-        if s[2] not in (1, 3) or s[6] < 3 or flags[s[0], 0] & 0x84:
+        if s[2] not in (1, 3) or s[6] < 3 or flags[s[0], 0] & 0x80:
             continue
         t = xyz[s[3]+index[s[5]:s[5]+s[6]]].reshape(-1, 3, 3)
         tri.append(t)
         owner.append(np.full(len(t), i))
         lo[i], hi[i] = t.min((0, 1)), t.max((0, 1))
-        grouped[i] = True
+        grouped[i] = not flags[s[0], 0] & SKY
     tri, owner = np.concatenate(tri).astype('f4'), np.concatenate(owner)
     normal = np.cross(tri[:, 2]-tri[:, 0], tri[:, 1]-tri[:, 0])
     plane = np.column_stack([normal, (normal*tri[:, 0]).sum(1)]).astype('f4')
@@ -100,6 +101,9 @@ def add(path, scripts, see_through, seed=1, report=print, eyes=()):
     twice = np.array([n in both for n in names]) | clear
     shader = surfaces[owner, 0]
     kind = ((~clear[shader])*1+twice[shader]*2).astype('u1')
+    # The sky hides what is behind it from the look, not in the engine: it is drawn at the end of the world. Looked through,
+    # it had the whole first stage drawn in the last one's sky (a9, b1).
+    kind[(flags[shader, 0] & SKY) > 0] = 1
 
     # Groups: the surfaces of one box of the grid that vis has in the same leaf.
     home = np.full(len(surfaces), -1)
