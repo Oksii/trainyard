@@ -3,7 +3,7 @@
 A stopwatch map for Wolfenstein: Enemy Territory, played on ET: Legacy. Allies
 dynamite the track switch, then the blocker carriage west of the depot, then
 follow the runaway train and build a radio beacon on the helipad. Axis hold until
-time runs out. The last stage and the rails' collision are options in the map script. The map is always called `trainyard`; the current package is the ninth alpha, `trainyard_a9.pk3`.
+time runs out. The last stage and the rails' collision are options in the map script. The map is always called `trainyard`; the current package is the first beta, `trainyard_b1.pk3`.
 
 The map is generated from Python, not drawn in an editor
 ([why](docs/adr/0001-generator-is-source-of-truth.md)). The words used here are
@@ -18,9 +18,9 @@ python3 tools/trainyard.py
 
 This generates the map, checks its textures and script, compiles it with full
 light and full vis, draws the command map and writes
-`build/trainyard/trainyard_a9.pk3` (and the same file as `trainyard.pk3` for the tools). It takes about ten minutes (`--pack` repacks in
+`build/trainyard/trainyard_b1.pk3` (and the same file as `trainyard.pk3` for the tools). It takes about ten minutes (`--pack` repacks in
 under a minute when only the script, texts or images changed) and does not
-install anything. To play, copy `trainyard_a9.pk3` into
+install anything. To play, copy `trainyard_b1.pk3` into
 `~/Games/ETLegacy-dev/etmain/` and enter `/devmap trainyard`.
 
 You need Python 3.11 or newer with NumPy and Pillow, `gcc`, `q3map2` with ET support
@@ -56,6 +56,7 @@ rebuild if the caps changed.
 | `layouts/shapes.py` | Turned frames, curved surfaces, arches, roofs and fitted boxes |
 | `layouts/trainyard_ground.py`, `trainyard_windows.py` | Terrain heights; window looks per building |
 | `layouts/trainyard_*` | Clip caps, fireteam locations, level shot and the readme packed with the map |
+| `guide/` | The players' guide, its pictures and what draws them |
 | `claude_map/` | Map file writer, BSP reader, walk grid, asset and script checks |
 | `tools/trainyard*.py` | Build, command map, clip caps, locations, painted images, train models |
 | `tools/ingame.py` | Screenshots from a headless client |

@@ -48,11 +48,11 @@ static void draw(const float v[3][3], int n, int own, int mode, float *z, int *w
 }
 
 /* tri: ntri*9 floats, plane: ntri*4 (front where n.e > d). list: the
-   triangles to draw. seen: a byte per cell
+   triangles to draw, in blocks list[block[b]] .. list[block[b+1]] with a box each (middle, half size). seen: a byte per cell
    and group, set where a group shows. With check set nothing is written to seen: missed[p]
    counts the pixels of groups that seen does not hold, and wrong gets those groups. */
 void look(const float *tri, const float *plane, const int *group, const unsigned char *kind,
-          const float *pts, const int *cell, int npts, const int *list, long nlist,
+          const float *pts, const int *cell, int npts, const int *list, const float *box, const long *block, long nblocks,
           int ngroups, int n, int check, unsigned char *seen, unsigned char *wrong, int *missed)
 {
     #pragma omp parallel
@@ -65,7 +65,11 @@ void look(const float *tri, const float *plane, const int *group, const unsigned
             for (int face = 0; face < 6; face++) {
                 int ax = face/2; float sg = face & 1 ? -1.f : 1.f;
                 for (int i = 0; i < n*n; i++) { z[i] = 0; who[i] = thin[i] = -1; }
-                for (int pass = 0; pass < 2; pass++) for (long i = 0; i < nlist; i++) {
+                for (int pass = 0; pass < 2; pass++) for (long b = 0; b < nblocks; b++) {
+                  const float *x = box+6*b; float h = (x[ax]-e[ax])*sg+x[3+ax];
+                  int s = (ax+1)%3, y = (ax+2)%3; float r0 = x[s]-e[s], u0 = x[y]-e[y];
+                  if (h <= 1 || r0-x[3+s] > h || -r0-x[3+s] > h || u0-x[3+y] > h || -u0-x[3+y] > h) continue;
+                  for (long i = block[b]; i < block[b+1]; i++) {
                     int t = list[i], occ = kind[t] & OCCLUDES;
                     if (pass ? occ || group[t] < 0 : !occ) continue;
                     const float *q = plane+4*t;
@@ -79,6 +83,7 @@ void look(const float *tri, const float *plane, const int *group, const unsigned
                     }
                     if (out[0] == 3 || out[1] == 3 || out[2] == 3 || out[3] == 3 || out[4] == 3) continue;
                     draw(v, n, group[t], !pass, z, pass ? thin : who);
+                  }
                 }
                 for (int i = 0; i < n*n; i++) for (int k = 0; k < 2; k++) {
                     int g = k ? thin[i] : who[i];

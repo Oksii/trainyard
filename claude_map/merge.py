@@ -16,6 +16,7 @@ from .detailvis import _write
 
 SHADERS, NODES, LEAFS, LEAFSURFS, MODELS, VERTS, INDEXES, SURFACES = 1, 3, 4, 5, 7, 10, 11, 13
 MOST = 1000            # corners a surface
+TRUE = .99999          # cosine between a surface's stored normal and its triangles'
 FACING = slice(21, 24) # a surface's normal, the last of its three light vectors; the engine culls by it
 
 
@@ -30,6 +31,36 @@ def visited(nodes, count):
             else:
                 todo.append(child)
     return found
+
+
+def untrue(surfaces, xyz, index):
+    """Flat surfaces that the engine could throw away while part of them faces the viewer, from any place at all."""
+    found, normals = [], surfaces[:, FACING].copy().view('<f4').astype(float)
+    for i in np.flatnonzero(np.abs(normals).sum(1) > 0):
+        s, n = surfaces[i], normals[i]
+        if s[2] not in (1, 3) or s[6] < 3:
+            continue
+        t = xyz[s[3]+index[s[5]:s[5]+s[6]]].reshape(-1, 3, 3).astype(float)
+        faces = np.cross(t[:, 2]-t[:, 0], t[:, 1]-t[:, 0])
+        size = np.linalg.norm(faces, axis=1)
+        real = size > 1
+        if (faces[real]@n < TRUE*size[real]).any() or (t@n).min() < xyz[s[3]].astype(float)@n-4:
+            found.append(i)
+    return found
+
+
+def loosen(path, report=print):
+    """Take the plane off those surfaces: without one the engine never throws them away for facing elsewhere."""
+    data = path.read_bytes()
+    where = [struct.unpack_from('<ii', data, 8+8*i) for i in range(17)]
+    lumps = [data[o:o+n] for o, n in where]
+    surfaces = np.frombuffer(lumps[SURFACES], '<i4').reshape(-1, 26).copy()
+    found = untrue(surfaces, np.frombuffer(lumps[VERTS], '<f4').reshape(-1, 11)[:, :3], np.frombuffer(lumps[INDEXES], '<i4'))
+    for i in found:
+        surfaces[i, FACING] = 0
+    lumps[SURFACES] = surfaces.tobytes()
+    _write(path, data, where, lumps)
+    report(f'plane taken off {len(found)} of {len(surfaces)} surfaces that do not face the way they say')
 
 
 def check(corners, index, normal):

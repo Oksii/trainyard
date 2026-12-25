@@ -12,12 +12,17 @@ import os
 import re
 import shutil
 import tempfile
+import struct
+import sys
 import zipfile
 from pathlib import Path
 
 import numpy as np
 
+sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parents[2])]
 import bench
+import check_seen
+from claude_map import hidden
 
 # The engine takes two waits a frame. Frames held at a view, and those not counted at its start.
 HOLD, SETTLE = 220, 60
@@ -106,11 +111,28 @@ def main():
     p.add_argument('--play', action='store_true', help='as a player, with the weapon and the own HUD, not as a spectator')
     p.add_argument('--first', nargs='*', default=[], help='console commands before the views, e.g. +mapexpand')
     p.add_argument('--log', type=Path)
+    p.add_argument('--stances', action='store_true', help='each view prone, crouched, standing, jumping and at twice a jump, where a camera fits; the views are origins of a standing player. Use with --play --first noclip')
     p.add_argument('--sweep', type=Path, help='for hundreds of views: short stops, the times written here as [ms, x, y, z, pitch, yaw]')
     a = p.parse_args()
-    ms, log = measure(a.pk3, json.loads(a.views.read_text()), a.set, a.drop, a.etl, not a.stock, a.log, a.renderer, a.play, a.first, *((110, 75) if a.sweep else (HOLD, SETTLE)))
+    views = json.loads(a.views.read_text())
+    if a.stances:
+        given, views, names = views, [], []
+        with zipfile.ZipFile(a.pk3) as z:
+            data = z.read(next(n for n in z.namelist() if n.endswith('.bsp')))
+        check_seen.SOLID, check_seen.LOW, check_seen.HIGH = check_seen.room([data[o:o+n] for o, n in (struct.unpack_from('<ii', data, 8+8*i) for i in range(17))])
+        for i, (x, y, z, *turn) in enumerate(given):
+            for name, up in hidden.STANCES.items():
+                if check_seen.fits(np.array([x, y, z+up], float)):
+                    views.append([x, y, z+up-hidden.EYE, *turn])
+                    names.append((i, name))
+    ms, log = measure(a.pk3, views, a.set, a.drop, a.etl, not a.stock, a.log, a.renderer, a.play, a.first, *((110, 75) if a.sweep or a.stances else (HOLD, SETTLE)))
     if a.sweep:
-        a.sweep.write_text(json.dumps([[round(float(m), 3), *v] for m, v in zip(ms, json.loads(a.views.read_text()))]))
+        a.sweep.write_text(json.dumps([[round(float(m), 3), *v] for m, v in zip(ms, views)]))
+    if a.stances:
+        for i, v in enumerate(given):
+            print(*v[:3], ' '.join(f'{n} {m:.2f}' for (k, n), m in zip(names, ms) if k == i))
+        print(f'worst {max(ms):.2f} ms of {len(ms)}')
+    if a.stances or a.sweep:
         return
     print('ms  ', *(f'{m:6.2f}' for m in ms))
     print('fps ', *(f'{1000/m:6.0f}' for m in ms))

@@ -19,6 +19,9 @@ import numpy as np
 W, H = 320, 180
 FOCAL = 1/np.tan(np.radians(105.3)/2)       # what cg_fov 90 shows across a 16:9 screen
 EYE, NEAR = 40, 4
+# Eye over the player's origin in every way of being there (bg_public.h; a jump is 270 a second against 800 of
+# gravity). The double jump stands for a boost off a teammate, a crate or a blast: players get thrown about.
+STANCES = {'prone': -8, 'crouched': 16, 'standing': EYE, 'jumping': EYE+46, 'double jump': EYE+92}
 # With 8000 a wall that hides 40% of one view was picked in one build and missed in the next.
 VIEWS, IN_AIR = 24000, .25
 ROUND_SPOT = 120
@@ -146,7 +149,11 @@ def cut(corners, which):
 def views(world, places, spots=()):
     dice, made = random.Random(77), []
     while len(made) < VIEWS*(1-IN_AIR):
-        made.append((*dice.choice(places), dice.choice((-8, 0, 4, 8, 15, 30)), dice.uniform(-180, 180)))
+        x, y, z = dice.choice(places)
+        # Half of them standing, the rest in the other stances.
+        z += dice.choice((EYE, EYE, EYE, EYE, *(h for h in STANCES.values() if h != EYE)))-EYE
+        if world.leaf(np.array([x, y, z+EYE]))[0] >= 0:
+            made.append((x, y, z, dice.choice((-8, 0, 4, 8, 15, 30)), dice.uniform(-180, 180)))
     while len(made) < VIEWS:
         x, y, _ = dice.choice(places)
         x, y, z = x+dice.uniform(-250, 250), y+dice.uniform(-250, 250), dice.choice((300, 380, 473, 560, 700))

@@ -1,0 +1,47 @@
+# Trainyard's objectives, in the form of legacy-configs/luascripts/config.toml: what
+# the map announces when one is built or destroyed, and what it is called when it is
+# planted at. The bake names the map's gates and constructions with it. Copy the
+# [maps.trainyard...] blocks to legacy-configs when the map goes on the servers.
+
+[common_buildables.command_post.patterns]
+construct = [
+    ".*command post constructed.*charge speed increased.*",
+    ".*command post constructed.*"
+]
+destruct = [
+    ".*command post.*destroyed.*",
+    ".*destroyed.*command post.*",
+    ".*team has destroyed.*command post.*"
+]
+plant = [
+    "the.*command post",
+    "the.*cp"
+]
+
+#####################
+# Map: Trainyard
+#####################
+[maps.trainyard.buildables.command_post]
+enabled = true
+
+[maps.trainyard.buildables.track_switch]
+destruct_pattern = "switch destroyed"
+plant_pattern = "the track switch"
+
+[maps.trainyard.buildables.east_gate]
+construct_pattern = "east gate built"
+destruct_pattern = "east gate destroyed"
+plant_pattern = "the east gate"
+
+[maps.trainyard.buildables.generator]
+construct_pattern = "generator repaired"
+destruct_pattern = "generator destroyed"
+plant_pattern = "the generator"
+
+[maps.trainyard.buildables.blocker_carriage]
+destruct_pattern = "carriage destroyed"
+plant_pattern = "the blocker carriage"
+
+[maps.trainyard.buildables.radio_beacon]
+construct_pattern = "radio beacon built"
+plant_pattern = "the radio beacon"

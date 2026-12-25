@@ -7,7 +7,7 @@ A stopwatch map in three stages for ET: Legacy, a homage to Dirty Bomb's Trainya
 ### The round
 
 **trainyard**:
-The map's name and BSP name, without a version. The version is only in the package's name, `trainyard_a9.pk3`.
+The map's name and BSP name, without a version. The version is only in the package's name, `trainyard_b1.pk3`.
 _Avoid_: trainyard_s1, trainyard_s2 (the two maps it was merged from)
 
 **Track switch**:

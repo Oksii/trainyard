@@ -22,3 +22,6 @@ __pycache__/
 
 # Work copies of agents
 .claude/worktrees/
+
+# The guide's 3D model, baked from the package by guide/gen/bake.py
+/guide/model/

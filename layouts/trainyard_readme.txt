@@ -1,5 +1,5 @@
 // ======================================================================
-// Trainyard, version a9 (alpha), December 2026
+// Trainyard, version b1 (beta), December 2026
 // by oksii, gibhub.gg
 // A stopwatch map for Wolfenstein: Enemy Territory and ET: Legacy
 // ======================================================================

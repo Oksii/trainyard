@@ -6,13 +6,17 @@ On the finished build. The build itself already checks assets, script, leaks and
 
 | Changed | Run |
 | --- | --- |
-| How surfaces are drawn (`detailvis`, `hidden`, `depthpass`, `merge`) | `python3 tools/check_seen.py PK3`: draws 1,200 cameras by the engine's rules and finds what is missing. The build runs it too, and stops on a hole. |
+| How surfaces are drawn (`detailvis`, `hidden`, `depthpass`, `merge`) | `python3 tools/check_seen.py PK3`: draws every noted camera and 600 random places in all five stances (below). About half a minute. The build runs it too, and stops on a hole. |
 | Anything visible | `python3 tools/check_overlap.py PK3 views/NAME.json`, then every set in `views/notes/` ([materials.md](materials.md)) |
 | Walkable ground, clips | `trainyard_clipcaps.py`, then `check_trainyard.py reach` ([collision.md](collision.md)); waypoints ([bots.md](bots.md)); location names ([command-map.md](command-map.md)) |
 | Script, objectives, gates, spawns | the objective checks below |
 | Geometry, trees, shaders | a sweep of frame times ([performance.md](performance.md)) |
+| A spawn, a way through, an objective, a gate, a name, damage, a server setting, the clock | the players' guide: `guide/README.md`, "A new version of the map" |
+| Trees | `python3 tools/probe/trees.py PK3` finds those standing in a wall |
 | Memory: vis, light, textures | `check_trainyard.py hunk` |
 | Before a new version | all of them |
+
+**Every stance.** Players crouch, go prone, jump, and are thrown about by boosts and blasts. So a view counts as good only when it is good prone, crouched, standing, jumping, and at twice a jump's height (`hidden.STANCES`). This holds for holes (`check_seen.py`: none at all, in any stance) and for frame times (`stand.py --stances`: the worst stance is the view's time). Every camera of every review demo stays in the set for good.
 
 ```sh
 python3 tools/check_trainyard.py MODE
@@ -29,7 +33,7 @@ A mode that fails is a finding, even if an older build fails it too. Report it w
 - The BSP and everything inside carry the plain name, so `/callvote map NAME` and configs outlive a version. Only the package's name carries the version.
 - With several packages installed the game takes the alphabetically last: `a1 < b1 < b9`, but `b10` loses to `b9`.
 - Once a package has been handed out, or may have been, any change gets a new version.
-- Trainyard: `VERSION` in `layouts/trainyard.py` **and** the first line of `layouts/trainyard_readme.txt`. Compare the two before a hand-over; nothing checks it.
+- Trainyard: `VERSION` in `layouts/trainyard.py` **and** the second line of `layouts/trainyard_readme.txt`, README and CONTEXT. Compare the two before a hand-over; nothing checks it.
 
 **Another map may own the name.** A 2006 map is also called `trainyard`, and ET: Legacy ships location names for it that beat ours. We ship `NAME_loc_local.dat`, which is read first, and every game check asserts that our own number of names was loaded.
 

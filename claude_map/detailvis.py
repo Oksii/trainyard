@@ -125,6 +125,10 @@ def add(path, scripts, see_through, seed=1, report=print, eyes=()):
     # One looks at everything, not only at that: q3map2 leaves out a few pairs of leaves that do see each other, and
     # surfaces of a leaf (up to a fifth of the picture in a narrow place).
     drawn = np.flatnonzero(home[owner] >= 0).astype('i4')
+    drawn = drawn[np.argsort(group[owner[drawn]], kind='stable')]
+    block = np.append(np.unique(group[owner[drawn]], return_index=True)[1], len(drawn)).astype('i8')
+    low, high = (f.reduceat(g(tri[drawn], 1), block[:-1], axis=0) for f, g in ((np.minimum, np.min), (np.maximum, np.max)))
+    block_box = np.hstack([(low+high)/2, (high-low)/2+1]).astype('f4')
 
     # Points to look from, outside solid brushes.
     sides, brushes, inside = arr(SIDES, '<i4', 2), arr(BRUSHES, '<i4', 3), arr(LEAFBRUSHES, '<i4', 1)[:, 0]
@@ -160,7 +164,7 @@ def add(path, scripts, see_through, seed=1, report=print, eyes=()):
     def look(pts, cell, check=0):
         wrong, missed = np.zeros_like(seen) if check else np.zeros((1, 1), 'u1'), np.zeros(len(pts), 'i4')
         pts, cell = np.ascontiguousarray(pts, 'f4'), np.ascontiguousarray(cell, 'i4')
-        lib.look(ptr(tri), ptr(plane), ptr(tg), ptr(kind), ptr(pts), ptr(cell), len(pts), ptr(drawn), ctypes.c_long(len(drawn)),
+        lib.look(ptr(tri), ptr(plane), ptr(tg), ptr(kind), ptr(pts), ptr(cell), len(pts), ptr(drawn), ptr(block_box), ptr(block), ctypes.c_long(len(block)-1),
                  ngroups, PIXELS, check, ptr(seen), ptr(wrong), ptr(missed))
         return missed, wrong
 

@@ -13,6 +13,8 @@
 ```sh
 # as a player with weapon, HUD and minimap: the measure for the floor
 python3 tools/perf/stand.py PK3 views.json --play --first noclip
+# the same views prone, crouched, standing, jumping and at twice a jump: the worst one counts
+python3 tools/perf/stand.py PK3 views.json --play --first noclip --stances
 # hundreds of views, short stops; writes [ms, x, y, z, pitch, yaw] rows
 python3 tools/perf/stand.py PK3 views.json --play --first noclip --sweep out.json
 # what one shader costs; what one setting costs

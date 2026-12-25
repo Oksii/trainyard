@@ -792,10 +792,10 @@ def alley(yard):
     # On the White Building's wall by its corner, not beside the lean-to nor off the corner. One can stand on it: the
     # arm, the shade and the rod in one plain body.
     x, y = P(136.25, 1134.38)
-    tube(yard, IRON, [(x, y+4, 84), (x, y-34, 84)], 2.6)
-    tube(yard, IRON, [(x, y+2, 58), (x, y-20, 83)], 1.8)
-    lantern(yard, 136.25, 1135.4, 83, 340, WARM, 12)
-    F.box(135.65, -1136, 136.85, -1134.3, 71, 86, CLIP)
+    tube(yard, IRON, [(x, y+4, 66), (x, y-34, 66)], 2.6)
+    tube(yard, IRON, [(x, y+2, 40), (x, y-20, 65)], 1.8)
+    lantern(yard, 136.25, 1135.4, 65, 340, WARM, 12)     # lower
+    F.box(135.65, -1136, 136.85, -1134.3, 53, 68, CLIP)
 
 
 # ---- the warehouse and the pad -------------------------------------------
@@ -1717,7 +1717,7 @@ def spawn(yard):
                        (208, 1160, 40, 460), (198, 1115, -30, 420), (224, 1143, -30, 420), (241, 1161, -30, 420), (222, 1176, -30, 360),
                        (228, 1216, 20, 420)):
         yard.lamp(u, v, z, p, MOON)
-    yard.tree(182.6, 1099, 300, -118)
+    yard.tree(179.1, 1102.5, 300, -128)
     yard.tree(208.2, 1154.6, 300, -118)
     yard.tree(246.6, 1150, 320, BANK)
     yard.tree(76, 1089, 300, round(canal.height(76, 1089)))

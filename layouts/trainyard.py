@@ -593,7 +593,7 @@ defend = 'Hold the switch, then defend the blocker carriage west of the depot un
 # The map's own name never changes, so `/callvote map trainyard` and players' configs go on working. The version is
 # only in the package's name: of several packages the game takes the alphabetically last. So a1 < b1 < b9 < final, but
 # b10 would come before b9, and a bare trainyard.pk3 before them all.
-VERSION = 'a9'
+VERSION = 'b1'
 stage = SimpleNamespace(name='trainyard', version=VERSION, title='Trainyard - Blocker Carriage',
     bounds=(-7500,-6300,3300,4200), timelimit=12, axis_respawn=30, allied_respawn=20,
     texts=Texts(briefing=attack, allied_win='The blocker carriage is destroyed.',
@@ -1511,7 +1511,7 @@ class Yard:
         self.warehouses()
         # Few trees, and none whose crown stands in another's: see-through leaves in layers are the dearest thing in
         # the map.
-        for x,v,h in [(302,938,445),(362,940,453),(313,1169,420),(347,1168,434),(362,1163,300)]:
+        for x,v,h in [(296.8,941,445),(361.2,942.9,453),(313,1169,420),(347,1168,434),(361,1162.7,300)]:
             self.tree(x,v,h)
         # Two distant industrial frontages above the canal ends. Leave the
         # spawn rectangles clear and keep the roofline below the sky seal.
@@ -1880,9 +1880,10 @@ class Yard:
     def banks(self):
         B = self.box
         self.skyline()
-        for x, v, h in [(308, 1119, 368), (280.5, 1074, 334), (355, 1058, 342), (316, 1082, 267),
-                        (366, 1089, 335), (375, 1076, 269), (370, 1118, 364), (324, 985, 382),
-                        (281, 1115, 370), (362, 973, 418), (377, 965, 353), (251, 965, 411),
+        # No leaf or limb inside a wall: tools/probe/trees.py finds them (14 trees were).
+        for x, v, h in [(308, 1119, 368), (285.1, 1078.6, 334), (355, 1058, 342), (316, 1082, 267),
+                        (366, 1089, 335), (372.6, 1076.6, 269), (370, 1118, 364), (328.5, 984.5, 382),
+                        (281, 1115.5, 370), (362, 973, 418), (374.5, 967.5, 353), (251, 965, 411),
                         (365, 987, 303)]:
             self.tree(x, v, h)
         # Industrial facades follow the angled quays rather than leaving
@@ -2743,10 +2744,13 @@ class Yard:
         for i in range(steps):
             z = round(low+rise*(i+1))
             w0,w1 = sorted((foot+run*i,foot+run*(i+1)))
+            # The top one meets the landing: a slit of two units showed as a lip.
+            top = i == steps-1
+            w0,w1 = w0+.06*(not (top and n)),w1-.06*(not (top and not n))
             if along_u:
-                self.box(w0+.06,b+.22,w1-.06,d-.22,z-4,z,PLATE)
+                self.box(w0,b+.22,w1,d-.22,z-4,z,PLATE)
             else:
-                self.box(a+.22,w0+.06,c-.22,w1-.06,z-4,z,PLATE)
+                self.box(a+.22,w0,c-.22,w1,z-4,z,PLATE)
         if along_u:
             x0,x1 = xy(foot,0)[0],xy(head,0)[0]
             for v in (b,d-.2):
@@ -2889,7 +2893,7 @@ class Yard:
         # The alley's west side closes at the annex's corner.
         B(226.5,1062,227.5,1066,BASE,440,BRICK)
         B(226.4,1062.2,227.6,1066,440,450,CONCRETE)
-        for u,v,h,z in ((233,1069.6,330,163),(257,1080.4,340,165)):
+        for u,v,h,z in ((231.9,1070.7,330,163),(256.6,1080.8,340,165)):
             self.tree(u,v,h,z)
         self.lamp(244,1074.5,240,260,'.72 .81 1')
         # Clutter in the corner behind the hallway, against the moved back facade.
@@ -3411,8 +3415,8 @@ class Yard:
         self.poly(ring(3.45),536,542,STEEL)
         self.poly(ring(2.2),542,552,RUST)
         self.poly(ring(1.1),552,566,RUST)
-        self.tree(98,995.5,330,178)
-        self.tree(128,978,300,178)
+        self.tree(98.5,995.5,330,178)
+        self.tree(130,978,300,178)
 
     def freight(self):
         B = self.box
@@ -4228,8 +4232,9 @@ class Yard:
         for i in range(7):
             u = a+(c-a)*i/7
             z = 64+16*i
-            self.box(u+.04,v-.15,u+.17,v-.08,z+8,z+44,IRON)
-        rail = [(x(a),64+42),(x(c),176+42),(x(c),176+47),(x(a),64+47)]
+            self.box(u+.04,v-.183,u+.17,v-.113,z+8,z+40,IRON)      # a unit behind the rail's face
+        # It ends at the height of the landing's rail.
+        rail = [(x(a),64+37),(x(c),176+37),(x(c),176+42),(x(a),64+42)]
         self.brushes.append(extrude(rail,'y',y(v-.08),y(v-.08)+5,IRON,detail=True))
 
     def ambience(self):
@@ -4644,13 +4649,25 @@ class Yard:
         # from the high ceiling, to a cable trough at its south end, and one
         # bundle on along the drop passage (image 22).
         for at in (190.3,193.8):
-            self.conduits('v',at,990.4,1034.6,121,4)
+            if at > 192:
+                self.conduits('v',at,990.4,1034.6,121,4)
+            else:
+                # Over the doorway there is no wall to run into: they turn into the west one. The two runs meet on the
+                # diagonal; one end laid over the other would share its faces.
+                for k in range(4):
+                    d = (k-1.5)*.3
+                    X,Y = xy(at+d,0)[0],xy(0,991.6-d)[1]
+                    turn = [(3*cos(i*tau/6),121+3*sin(i*tau/6)) for i in range(6)]
+                    corner = [(X+h,Y+h,z) for h,z in turn]
+                    self.brushes.append(loft([(X+h,xy(0,1034.6)[1],z) for h,z in turn],corner,IRON,detail=True))
+                    self.brushes.append(loft([(xy(188.3,0)[0],Y+h,z) for h,z in turn],corner,IRON,detail=True))
             for v in (992,999,1010,1014.5,1023,1026.5,1033.5):
                 B(at-.6,v,at+.6,v+.1,113,118,IRON)
                 if 996 < v < 1032:
                     B(at-.05,v,at+.05,v+.1,118,HIGH,IRON)
         B(189.8,1034.6,194.4,1037.2,110,CL,IRON)
         self.conduits('u',1036.75,194.4,221,121,3,.25)
+        B(220.2,1036.2,221,1037.3,112,CL,IRON)               # what they run into
         for u in (199,204,209,214,219):
             B(u,1036.3,u+.1,1037.2,115,CL,IRON)
         # Hoses on the floor (images 19-22).
@@ -4662,6 +4679,10 @@ class Yard:
         for y,z,r in ((xy(0,1035.6)[1]-11,CL-22,9),):
             ring = [(y+r*cos(k*tau/8),z+r*sin(k*tau/8)) for k in range(8)]
             self.brushes.append(extrude(ring,'x',xy(E,0)[0],xy(221.5,0)[0],IRON,detail=True))
+            # And up through the ceiling at its open end.
+            X = xy(221.5,0)[0]
+            up = lambda z: [(X+(r+1)*cos(k*tau/8),y+(r+1)*sin(k*tau/8),z) for k in range(8)]
+            self.brushes.append(loft(up(z-r-2),up(CL),IRON,detail=True))
         for v,top in ((993,CL),(1000.5,HIGH),(1011,HIGH),(1023.5,HIGH),(1033.8,CL)):
             self.fixture(192.05,v,top,240)
         for u in (187,197,207,216):

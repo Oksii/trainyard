@@ -241,12 +241,13 @@ def rework(bsp, scripts):
     mines.clear(bsp, GROUND, in_canal, 'textures/ty_switch/bed_', ['textures/ty_switch/trackbed'])
     places = [tuple(float(x) for x in line.split('\t')[1].split(','))
               for line in (build.ROOT/'omnibot/trainyard.way.csv').read_text().splitlines()]
-    detailvis.add(bsp, scripts, clear, eyes=[(x, y, z+up) for x, y, z in places for up in (16, hidden.EYE, 90)])
+    detailvis.add(bsp, scripts, clear, eyes=[(x, y, z+up) for x, y, z in places for up in hidden.STANCES.values()])
     spots = json.loads((build.ROOT/'views/slow_spots.json').read_text())
     first = hidden.worth_drawing_first(bsp, clear, scripts, places, spots)
     print('depth pass:', *depthpass.add(bsp, scripts, first)[1:], 'surfaces of the world and of moving parts')
     merge.add(bsp, 12)
     merge.settle(bsp, {depthpass.SHADER})
+    merge.loosen(bsp)
     # The last stage's curves all have plain bodies behind them.
     print('curves without collision:', softcurves.add(bsp, lambda x, y, z: y < (1020-1061)*30))
 
