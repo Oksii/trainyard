@@ -12,6 +12,7 @@ On the finished build. The build itself already checks assets, script, leaks and
 | Script, objectives, gates, spawns | the objective checks below |
 | Geometry, trees, shaders | a sweep of frame times ([performance.md](performance.md)) |
 | A spawn, a way through, an objective, a gate, a name, damage, a server setting, the clock | the players' guide: `guide/README.md`, "A new version of the map" |
+| A start | `python3 tools/probe/starts.py PK3`, then the modes `spawns`, `starts1` to `starts3`, `post`, `south`, `crash1` to `crash3` |
 | Trees | `python3 tools/probe/trees.py PK3` finds those standing in a wall |
 | Memory: vis, light, textures | `check_trainyard.py hunk` |
 | Before a new version | all of them |
@@ -47,4 +48,6 @@ The readme credits every borrowed image, sound and model with map and author. Wr
 
 The repo is meant to go public. `git config core.hooksPath hooks` turns on a pre-commit check for database addresses and deployment variables. It does not look for host names or e-mail addresses, so look for those yourself. Builds, pk3s, `references/` and `feedback/` stay out of git. Commit, install and publish only when the user asks.
 
-`python3 tools/publish.py <empty folder>` writes the public copy: what git tracks, less what `.gitattributes` leaves out, with the review dates and note numbers taken out of the comments. It stops on private details. A release carries the versioned pk3 and the bot files.
+`python3 tools/publish.py <empty folder>` writes the public copy: what git tracks, less what `.gitattributes` leaves out, with the review dates and note numbers taken out of the comments. It stops on private details. A release carries the versioned pk3 and the bot files, takes its text from `releases/VERSION.md`, and is a full release, never marked pre-release.
+
+`.github/workflows/map.yml` in the public copy builds the map from source, runs every check but frame times, and releases when it is run with "release" ticked or a version's tag is pushed. It stops when tag, layout, readme and `releases/` disagree. Measure frame times here first; the runners have no graphics card. It takes the retail paks from Splash Damage's installer and never uploads them.

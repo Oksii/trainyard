@@ -12,15 +12,17 @@
 
 ```sh
 # as a player with weapon, HUD and minimap: the measure for the floor
-python3 tools/perf/stand.py PK3 views.json --play --first noclip
+python3 tools/perf/stand.py PK3 views.json --play --first "noclip; cg_drawspawnpoints 0"
 # the same views prone, crouched, standing, jumping and at twice a jump: the worst one counts
-python3 tools/perf/stand.py PK3 views.json --play --first noclip --stances
+python3 tools/perf/stand.py PK3 views.json --play --first "noclip; cg_drawspawnpoints 0" --stances
 # hundreds of views, short stops; writes [ms, x, y, z, pitch, yaw] rows
-python3 tools/perf/stand.py PK3 views.json --play --first noclip --sweep out.json
+python3 tools/perf/stand.py PK3 views.json --play --first "noclip; cg_drawspawnpoints 0" --sweep out.json
 # what one shader costs; what one setting costs
 python3 tools/perf/stand.py PK3 views.json --drop textures/SHADER
 python3 tools/perf/stand.py PK3 views.json --set r_scale 1.5
 ```
+
+The player's config has `cg_drawSpawnPoints 1`. The client draws those markers in warmup and with cheats on, as here, never in a match, and with 32 places a start they cost up to .6 ms. Leave them off or every start looks slow.
 
 - **Sweep hundreds of views.** 38 hand-picked spectator views missed what the user then found. The last sweep was 1,080 on foot, 455 from the air and 528 with the command map open (`--first noclip +mapexpand`).
 - A run is cut off after 300 s; split a long list. No tool in the repo writes the sweep lists. `views()` in `claude_map/hidden.py` shows how to scatter views round the waypoints.

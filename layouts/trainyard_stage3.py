@@ -18,7 +18,6 @@ coordinates as everywhere; most of it stands at 45 degrees, so parts are placed 
 from math import cos, floor, hypot, pi, radians, sin, tau
 
 from claude_map import logic
-from claude_map.layout import Spawn
 from claude_map.mapfile import Brush, Entity, column, origin
 from layouts import trainyard as ty
 from layouts import trainyard_canal as canal
@@ -29,8 +28,7 @@ from layouts.trainyard import BALLAST, BEAM, BRICK, CONCRETE, GOLD, IRON, RUST, 
 
 BASE = ty.BASE
 BANK, PAD, BED = canal.BANK, canal.PAD, canal.BED
-# The Allies' own start in every stage, by one name and number. Its marker stands at the last stage's, which it must
-# be nearer to than to the command post's.
+# The Allies' own start in every stage, by one name and number. Its marker goes along (ALLIED_STARTS).
 ALLIED_SPAWN = 'Allied Spawn'
 UPPER, STORE, MG = 16, 64, 20           # the White Building's hall, the warehouse's upper floor, the MG's
 CAULK, CLIP = 'common/caulk', 'common/clip'
@@ -359,9 +357,9 @@ def hull(yard):
     # line is void.
     D, Y = Frame(yard, 138.5, 1145.2), Frame(yard, 207.7, 1209.8)
     C, long = Frame.along(yard, (237.6, 1209.6), (263.4, 1191.4))
-    line = [(9, 1063), (57, 1063), (57, 1133.6), (85.9, 1133.6), (85.9, 1158), (127.2, 1158), (140, 1170.5), (140, 1193.4), (158.5, 1193.4), (158.5, 1179), D.at(38, -2.6), D.at(49.4, -2.6), (183.4, 1192),
+    line = [(40, 1063), (40, 1121.6), (57, 1121.6), (57, 1133.6), (85.9, 1133.6), (85.9, 1158), (127.2, 1158), (140, 1170.5), (140, 1193.4), (158.5, 1193.4), (158.5, 1179), D.at(38, -2.6), D.at(49.4, -2.6), (183.4, 1192),
             (206.8, 1211.6), Y.at(-1.4, -7), Y.at(47, -7), Y.at(47, 19.4), (271.4, 1195.6)]
-    for a, b in zip(line, line[1:]):
+    for a, b in ((9, 1063), (57, 1063)), *zip(line, line[1:]):
         F, n = Frame.along(yard, a, b)
         F.box(-.5, -.5, n+.5, .5, BASE, 920, SKY, struct=True)
 
@@ -441,6 +439,19 @@ def ground(yard):
     culvert(yard, W, 16.5, -100, -60, 270)
     outlet(yard, W, 4.4, 0, 20)
     outlet(yard, W, 28.6, 0, 0, 16)
+
+
+def west_row(yard):
+    """Houses behind the wall at the canal's west end. Only sky stood there, and from the hill one looked over the wall
+    into nothing. Nobody gets there; windows only on the side one sees. No
+    further south: from the alley behind the White Building a fourth house showed through the sky."""
+    B, unseen = yard.box, (0, 2, 3)
+    B(40, 1063, 60, 1121.6, BASE, 140, DIRT)
+    house(yard, [(44, 1064), (58, 1064), (58, 1084.4), (44, 1084.4)], 400, PLASTER, (150, 238, 326), 3, 66, 2.2, unseen, 5, 100, 3, TILE,
+          base=(1, RUBBLE), timber=1, dormers=(1, ))
+    house(yard, [(47, 1084.4), (56.6, 1084.4), (56.6, 1102.6), (47, 1102.6)], 300, UPRIGHT, (212, ), 3, 60, 2.8, unseen, 4, 80, 2.6, SLATE)
+    house(yard, [(43, 1102.6), (58.4, 1102.6), (58.4, 1117.6), (43, 1117.6)], 372, ASHLAR, (180, 276), 2.8, 70, 2.6, unseen, 6, 100, 3, FLAGS, dormers=(1, ))
+    Frame(yard, 0, 0, 0).chimney(49.5, -1093, 300, 520, 1.6)
 
 
 def edge(yard):
@@ -1765,21 +1776,7 @@ def np_dot(p, m, at):
 
 # ---- the objective -------------------------------------------------------
 # The Axis at the back of their warehouse, looking down it; the Allies west of the wreck; with the post, in the
-# passage before it.
-AXIS = [(s, t) for s in (7.8, 10.5, 13.2, 15.9) for t in (5.4, 8.2, 11)]       # further up
-ALLIES = [(u, v) for u in (83.4, 86, 88.6, 91.2) for v in (1102.6, 1105.2, 1107.8)]
-# Further back in the passage, in plan coordinates.
-FORWARD = [(170, 1074.5), (170, 1077.7), (173, 1075.4), (173, 1078.8), (176, 1076.6), (176, 1080.2),
-           *((u, v) for u in (158.4, 161.2, 164) for v in (1074.8, 1078.2))]          # twelve, as everywhere
-
-
-def start(yard, team, name, u, v, floor, angle):
-    x, y = P(u, v)
-    yard.entities.append(Entity(f'team_CTF_{team}spawn', dict(origin=origin(round(x), round(y), round(floor)+32), angle=str(angle),
-                                                              targetname=name, spawnflags='1')))
-
-
-# The set faces south-east; one works on it from every side.
+# passage before it. The set faces south-east; one works on it from every side.
 FACE = 45
 
 
@@ -1848,12 +1845,17 @@ def objective(yard):
         Entity('target_script_trigger', dict(scriptname='last_stage', targetname='last_stage', origin=origin(0, 80, 700))),
         ]
     S = Frame(yard, 207.7, 1185.6, 58.7)
-    for s, t in AXIS:
-        start(yard, 'red', 'axis_last', *S.at(s, t), BANK+1, 121)
-    yard.entities.append(logic._wobj(Spawn('Spawn Warehouse', [], (*map(round, P(*S.at(11.9, 8.2))), BANK+40)), 'axis_south', 'axis'))
-    for u, v in ALLIES:
-        start(yard, 'blue', 'allies_last', u, v, max(canal.height(u+a, v+b) for a in (-.6, 0, .6) for b in (-.6, 0, .6)), 0)
-    yard.entities.append(logic._wobj(Spawn(ALLIED_SPAWN, [], (*map(round, P(87.3, 1105.2)), BANK+60)), 'allies_south', 'allies'))
+    # Starts: 32 places each. The Axis' between the crates and the shelves, four a row.
+    middle = P(*S.at(11.9, 8.1))
+    yard.entities += logic.start_block('axis', 'axis_last', middle, 180+S.yaw, 121, 4, 8, 66, 66, lambda x, y: BANK+33)
+    yard.entities.append(logic.start_marker('Spawn Warehouse', (*middle, BANK+40), 'axis_south', 'axis'))
+
+    def ground(x, y):
+        u, v = 320+x/30, 1020-y/30
+        return max(canal.height(u+a, v+b) for a in (-.6, 0, .6) for b in (-.6, 0, .6))+32
+    # The Allies' reaches back to the west: the train's wreck comes down south-east of it.
+    yard.entities += logic.start_block('allies', 'allies_last', ty.ALLIED_STARTS[2], 0, 0, 4, 8, 78, 64, ground)
+    yard.entities.append(logic.start_marker(ALLIED_SPAWN, ty.ALLIED_STARTS[0], 'allies_south', 'allies', True))
 
 
 def command_post(yard):
@@ -1878,9 +1880,10 @@ def command_post(yard):
         path = 'models/mapobjects/radios_sd/'+model
         yard.entities.append(Entity('misc_gamemodel', dict(model=path+'.md3', skin=path+'.skin', targetname=name, scriptname=name,
                                                            modelscale='1.5', angle=str(yaw), origin=origin(x, y, BANK))))
-    for a, b in FORWARD:
-        start(yard, 'blue', 'allies_forward', a, b, BANK, 322)
-    yard.entities.append(logic._wobj(Spawn('Command Post', [], (*map(round, P(173, 1077)), BANK+40)), 'allies_post', 'allies'))
+    # In the straight of the passage, clear of both its ends.
+    middle = (-4628, -1672)
+    yard.entities += logic.start_block('allies', 'allies_forward', middle, 0, 322, 4, 8, 48, 64, lambda x, y: BANK+32)
+    yard.entities.append(logic.start_marker('Command Post', (*middle, BANK+40), 'allies_post', 'allies'))
 
 
 def marks(yard):
@@ -2120,7 +2123,7 @@ def viaduct(yard):
 def build(yard):
     hull(yard)
     wreck(yard)
-    for part in (ground, backdrop, edge, locks, white, wreck_ramp, alley, warehouse, pad, greengrid, shops, courtyard, bridge, boats, spawn,
+    for part in (ground, west_row, backdrop, edge, locks, white, wreck_ramp, alley, warehouse, pad, greengrid, shops, courtyard, bridge, boats, spawn,
                  objective, command_post, marks, decor, viaduct):
         part(yard)
 
@@ -2170,7 +2173,7 @@ def script():
              'wm_announce "Carriage destroyed! Runaway train on the middle track!"',
              # Both starts move at once, before the train is through: its wreck comes down beside the Allied one, 45 units clear.
              'alertentity axis_next', 'setstate axis_west invisible', 'setautospawn "Spawn Warehouse" 0',
-             'alertentity allies_next', 'alertentity allies_last', f'setautospawn "{ALLIED_SPAWN}" 1']
+             'alertentity allies_next', 'alertentity allies_last', 'trigger allies_south third', f'setautospawn "{ALLIED_SPAWN}" 1']
     skip = ['wm_announce "Carriage destroyed!"', 'wm_setwinner 1', 'wait 1500', 'wm_endround']
     landed = [*logic._status(5, 0, 0), *logic._main_objective(5),
               'setstate beacon_zone default', 'setstate neutral_compost_toi default', 'setstate beacon_mark default', 'setstate post_mark default',
@@ -2183,6 +2186,9 @@ def script():
                                     ('trigger open', landed)]),
         # Without the last stage the Axis have no start there.
         logic._block('beacon_zone', [('spawn', []), ('trigger closed', ['alertentity axis_last', 'setstate axis_south invisible'])]),
+        # Only a change of state sends the marker's new place to the clients and to who picks a start, so it goes off and on.
+        logic._block('allies_south', [('spawn', []), *((f'trigger {word}', ['set', '{', '\torigin "%d %d %d"' % at, '}', 'setstate allies_south invisible', 'setstate allies_south default'])
+                                                       for word, at in zip(('second', 'third'), ty.ALLIED_STARTS[1:]))]),
         logic._block('wreck_ramp', [('spawn', ['wait 200', 'setstate wreck_ramp invisible'])]),
         logic._block('beacon', [('spawn', ['wait 200', 'constructible_class 2', *CHARGE]), ('built final', built)]), *post_script(),
         *(logic._block(m, [('spawn', ['wait 1000', f'setstate {m} invisible'])]) for m in ('beacon_mark', 'post_mark'))])

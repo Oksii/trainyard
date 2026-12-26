@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from claude_map import commandmap, logic, terrain
-from claude_map.layout import Spawn, SpawnPoints, Texts
+from claude_map.layout import Texts
 from claude_map.mapfile import Box, Brush, Entity, FACE_NAMES, column, extrude, loft, origin, wedge
 from layouts import trainyard_windows as win
 from layouts.trainyard_ground import BASE, SCALE, ground_at, height, mesh, xy
@@ -596,7 +596,7 @@ defend = 'Hold the switch, then defend the blocker carriage west of the depot un
 # The map's own name never changes, so `/callvote map trainyard` and players' configs go on working. The version is
 # only in the package's name: of several packages the game takes the alphabetically last. So a1 < b1 < b9 < final, but
 # b10 would come before b9, and a bare trainyard.pk3 before them all.
-VERSION = 'b1'
+VERSION = 'b2'
 stage = SimpleNamespace(name='trainyard', version=VERSION, title='Trainyard - Blocker Carriage',
     bounds=(-7500,-6300,3300,4200), timelimit=12, axis_respawn=30, allied_respawn=20,
     texts=Texts(briefing=attack, allied_win='The blocker carriage is destroyed.',
@@ -1975,16 +1975,11 @@ class Yard:
         for n,((x,y,z),aim) in CAMERAS.items():
             e.append(Entity('info_limbo_camera', dict(origin=origin(x,y,z+32), target=f'limbo_{n}', objective=str(n))))
             e.append(Entity('info_notnull', dict(origin=origin(*aim), targetname=f'limbo_{n}')))
-        for team, title, r, yaw in [('allies', 'South Canal', (295, 1130, 307, 1140), 71),
-                                 ('axis', 'Gas Works', (306.8, 943.3, 315.8, 950.1), 268)]:
-            u, v = (r[0]+r[2])/2, (r[1]+r[3])/2
-            group = SpawnPoints(team, rect(*r), floor=height(u, v), facing=yaw, count=12)
-            if team == 'axis':      # the Allies' one marker is ALLIED_SPAWN in trainyard_stage3.py
-                e.append(logic._wobj(Spawn(title, [group]), team+'_base', team))
-            for point in logic._spawn_points(group, team+'_points', True):
-                x, y, _ = map(int, point.keys['origin'].split())
-                point.keys['origin'] = origin(x, y, height(320+x/SCALE, 1020-y/SCALE)+42)
-                e.append(point)
+        # 32 places in every start, in one block round where the twelve stood.
+        ground = lambda x, y: height(320+x/SCALE, 1020-y/SCALE)+42
+        e += logic.start_block('allies', 'allies_points', ALLIED_STARTS[0], 90, 71, 8, 4, 72, 75, ground, True)
+        e += logic.start_block('axis', 'axis_points', (-261, 2233), 270, 268, 8, 4, 68, 68, ground, True)
+        e.append(logic.start_marker('Gas Works', (-261, 2233, 137), 'axis_base', 'axis'))
         # The switch has two solid cheek walls, open toward the north
         # track. They screen a crouched engineer from both ends of the bridge.
         # Player clips protect the top of the recess even after detonation.
@@ -2098,13 +2093,10 @@ class Yard:
                 ent.keys['targetname'] = 'switch_zone'
                 # Plantable out to the yellow sleepers and the threshold.
                 ent.brushes = [solid(329.25,1011.2,336.85,1018.8,176,305,'common/trigger')]
-        for team,title,r,yaw in [('allies','Rail Bridge',(264.7,1017.4,274.7,1024.4),180),
-                               
-                                 ('axis','West Freight',(131.4,1036.9,142.4,1044.9),70)]:
-            group = SpawnPoints(team,rect(*r),floor=187,facing=yaw,count=12)
-            self.entities.extend(logic._spawn_points(group,team+'_next',False))
-            if team == 'axis':
-                self.entities.append(logic._wobj(Spawn(title,[group]),team+'_west',team))
+        level = lambda x, y: 219
+        self.entities += logic.start_block('allies','allies_next',ALLIED_STARTS[1],180,180,8,4,56,75,level)
+        self.entities += logic.start_block('axis','axis_next',(-5526,-591),90,70,8,4,64,72,level)
+        self.entities.append(logic.start_marker('West Freight',(-5526,-591,227),'axis_west','axis'))
         icon = logic.DYNAMITE_ICON
         self.entities.extend([
             Entity('func_explosive',dict(scriptname='coupler',targetname='coupler',type='metal',mass='650'),
@@ -4059,7 +4051,9 @@ class Yard:
         E = PASSAGE[1]
         # One fence from the bridge's pillar on, in two straight runs that meet, clear of the boat (u 340-346);
         # attackers come round its south end.
-        for (u,v),(U,V) in (((E+.2,1029.9),(E+1.6,1036.6)),((E+1.6,1036.6),(E+1.0,1041.6))):
+        for (u,v),(U,V) in (((E+.2,1029.9),(E+1.6,1036.6)),((E+1.6,1036.6),(E+1.0,1041.6)),
+                            # And one down the west bank, a step for every piece of the slope.
+                            ((318.6,1065.8),(318.6,1061.2)),((318.6,1061.2),(318.6,1056.6)),((318.6,1056.6),(318.6,1051.9))):
             du,dv = U-u,V-v
             n = round(hypot(du,dv)/.85)
             nu,nv = dv/hypot(du,dv),-du/hypot(du,dv)     # towards the bank
@@ -4818,12 +4812,14 @@ class Yard:
             away = float((np.hypot(q[:, 0]-u, q[:, 1]-v)-q[:, 2]).min())
         else:
             away = abs(v-1021)-9.7
-        start = max(130.4-u, u-143.4, 1035.9-v, v-1045.9)       # West Freight
+        start = max(127.4-u, u-143.4, 1035.4-v, v-1045.9)       # West Freight
         ease = min(max(away/4, 0), 1)*min(max(start/4, 0), 1)
         # Level where the bend's own mesh meets the straight one, or a step is left.
         ease *= min(max((133-u)/4, 0), 1) if u < 134 else 1
         # Level before the door of the passage, where a swell stood in the way.
         ease *= min(max((hypot(u-206.5, v-1006.5)-6)/5, 0), 1)
+        # And beside the bend, where one rose straight out of the gravel.
+        ease *= min(max((hypot(u-87, v-1050)-5)/8, 0), 1)
         wave = 7*sin(u*.41+v*.23)+5*sin(u*.19-v*.47+1.3)+3*sin(u*.83+v*.71)
         return round(max(wave+5, 0)*ease*.9)
 
@@ -4904,33 +4900,18 @@ class Yard:
 # command post as 3 and 4. Gas Works, which 0 gives, comes last. The Allies' starts of the three stages share one
 # marker: only one of them is open at a time, and most maps stay within five numbers.
 STARTS = ('axis_west', 'axis_south', 'allies_south', 'allies_post', 'axis_base')
+# The middle of the Allies' own start in each stage. Their one marker, and with it the flag on the map, goes from one
+# to the next: it stood at the last one all round.
+ALLIED_STARTS = ((-606, -3450, 120), (-1509, -37, 227), (-7088, -2517, -35))
 
 
 def number_spawns(entities):
-    """Put the starts in the order of STARTS and number every place in each from 1, for `setspawnpt 2 7`:
-    the front row first, from left to right. 0 means none to the engine."""
+    """Put the starts in the order of STARTS. Their places have their numbers from logic.start_block."""
     marks = [e for e in entities if e.classname == 'team_WOLF_objective']
     at = [i for i, e in enumerate(entities) if e.classname == 'team_WOLF_objective']
     assert sorted(e.keys['targetname'] for e in marks) == sorted(STARTS)
     for i, mark in zip(at, sorted(marks, key=lambda e: STARTS.index(e.keys['targetname']))):
         entities[i] = mark
-    groups = {}
-    for e in entities:
-        if e.classname in ('team_CTF_redspawn', 'team_CTF_bluespawn'):
-            groups.setdefault((e.classname, e.keys['targetname']), []).append(e)
-    for places in groups.values():
-        a = radians(float(places[0].keys['angle']))
-        spots = [tuple(map(float, e.keys['origin'].split()[:2])) for e in places]
-        ahead = [x*cos(a)+y*sin(a) for x, y in spots]
-        left = [y*cos(a)-x*sin(a) for x, y in spots]
-        order = sorted(range(len(places)), key=lambda i: -ahead[i])
-        # A row ends where the next place is well behind the last.
-        row, rows = 0, {}
-        for k, i in enumerate(order):
-            row += k > 0 and ahead[order[k-1]]-ahead[i] > 25
-            rows[i] = row
-        for n, i in enumerate(sorted(order, key=lambda i: (rows[i], -left[i])), 1):
-            places[i].keys['id'] = str(n)
 
 
 # The options stand together in game_manager's spawn event, one line each, to be commented in or out as in etl_base.
@@ -4974,7 +4955,7 @@ def transition(start):
                'trigger works_entry open','trigger wash_entry open',
                'setstate switch_zone invisible','setstate repair_zone default','setstate car_zone default',*logic._main_objective(3)]
     # Each team loses a start with its stage.
-    advance += ['alertentity axis_points','setstate axis_base invisible','alertentity allies_points','alertentity allies_next']
+    advance += ['alertentity axis_points','setstate axis_base invisible','alertentity allies_points','alertentity allies_next','trigger allies_south second']
     advance += ['setautospawn "West Freight" 0',
                 'wm_announce "Switch destroyed! Flank gates open. Plant inside the carriage!"',
                 # Hidden is not enough: the command map keeps the dynamite icon until the trigger it belongs to is

@@ -2,36 +2,35 @@
 arena file. Team numbers in script actions are 0 for Axis and 1 for Allies.
 """
 
+from math import cos, radians, sin
+
 from .mapfile import Entity, origin
 
 DYNAMITE_ICON = "gfx/limbo/cm_dynamite"
 GATE_SOUND = "sound/movers/misc/garage_door_start_01.wav"
 
 
-def _spawn_points(group, targetname, active):
-    """Points on a 64-unit grid inside the group's rect, spread over it."""
-    classname = "team_CTF_redspawn" if group.team == "axis" else "team_CTF_bluespawn"
-    x0, y0, x1, y1 = group.rect
-    cols, rows = max(1, (x1 - x0) // 64), max(1, (y1 - y0) // 64)
-    cells = [(i, j) for j in range(rows) for i in range(cols)]
-    if len(cells) < group.count:
-        raise ValueError(f"spawn rect {group.rect} holds {len(cells)} points, not {group.count}")
-    step = len(cells) / group.count
+def start_block(team, targetname, centre, ahead, facing, across, deep, aside, back, height, active=False):
+    """A start's places as one block without gaps: `across` a row, `deep` rows, `aside` and `back` units apart.
+    `ahead` is the yaw the rows lie square to, `facing` where a player looks. Numbered from 1 for `setspawnpt 2 7`:
+    the front row first, each from left to right (0 means none to the engine). `height` gives a place's origin height."""
+    classname = "team_CTF_redspawn" if team == "axis" else "team_CTF_bluespawn"
+    c, s = cos(radians(ahead)), sin(radians(ahead))
     points = []
-    for k in range(group.count):
-        i, j = cells[int(k * step)]
-        x = x0 + (x1 - x0) * (i + 0.5) / cols
-        y = y0 + (y1 - y0) * (j + 0.5) / rows
-        keys = {"origin": origin(round(x), round(y), group.floor + 32), "angle": str(group.facing), "targetname": targetname}
-        # 1: invulnerable on spawn; 2: live from round start.
-        keys["spawnflags"] = "3" if active else "1"
-        points.append(Entity(classname, keys))
+    for row in range(deep):
+        for k in range(across):
+            f, left = ((deep-1)/2-row)*back, ((across-1)/2-k)*aside
+            x, y = round(centre[0]+f*c-left*s), round(centre[1]+f*s+left*c)
+            # 1: invulnerable on spawn; 2: live from round start.
+            points.append(Entity(classname, {"origin": origin(x, y, round(height(x, y))), "angle": str(facing), "targetname": targetname,
+                                             "spawnflags": "3" if active else "1", "id": str(row*across+k+1)}))
     return points
 
 
-def _wobj(spawn, name, team, script=False):
+def start_marker(description, at, name, team, script=False):
+    """A start as limbo lists it. The engine puts a player on the open place nearest to it, and draws its flag there."""
     # spawnflags 1: Axis own it at round start; 2: Allies do.
-    keys = {"origin": origin(*spawn.marker_pos()), "description": spawn.name, "targetname": name, "spawnflags": "1" if team == "axis" else "2"}
+    keys = {"origin": origin(*map(round, at)), "description": description, "targetname": name, "spawnflags": "1" if team == "axis" else "2"}
     if script:
         keys["scriptname"] = name
     return Entity("team_WOLF_objective", keys)

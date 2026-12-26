@@ -16,7 +16,7 @@ import ingame
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from layouts.trainyard import stage
+from layouts.trainyard import ALLIED_STARTS, stage
 
 name = stage.name
 root = ROOT/'build'/name
@@ -171,9 +171,9 @@ def start_number(description):
 # What the modes starts1, starts2 and starts3 type at their stage, for the Axis and for the Allies: the number
 # of the start, of the place in it, and whose places it must give. 0 is what most players leave it at.
 PICKS = [
-    ([(0,3,'axis_points'),(1,11,'axis_next'),(2,6,'axis_last'),(5,12,'axis_points')],[(0,7,'allies_points'),(3,5,'allies_points'),(4,12,'allies_points')]),
-    ([(0,2,'axis_next'),(1,5,'axis_next'),(2,9,'axis_last')],[(0,8,'allies_next'),(4,10,'allies_next'),(3,3,'allies_next')]),
-    ([(0,1,'axis_last'),(1,7,'axis_last'),(2,12,'axis_last')],[(0,6,'allies_last'),(3,11,'allies_last'),(4,2,'allies_last'),(1,4,'allies_last')])]
+    ([(0,3,'axis_points'),(1,11,'axis_next'),(2,26,'axis_last'),(5,32,'axis_points')],[(0,17,'allies_points'),(3,32,'allies_points'),(4,12,'allies_points')]),
+    ([(0,32,'axis_next'),(1,5,'axis_next'),(2,19,'axis_last')],[(0,28,'allies_next'),(4,10,'allies_next'),(3,32,'allies_next')]),
+    ([(0,1,'axis_last'),(1,17,'axis_last'),(2,32,'axis_last')],[(0,16,'allies_last'),(3,32,'allies_last'),(4,2,'allies_last'),(1,24,'allies_last')])]
 NAMES = {'axis_points':'Gas Works','axis_next':'West Freight','axis_last':'Spawn Warehouse',
          **dict.fromkeys(('allies_points','allies_next','allies_last'),'Allied Spawn')}
 
@@ -361,7 +361,7 @@ def verify(mode,log):
         blown,landed = (log.index(e) for e in ('trigger runaway start','trigger game_manager landed'))
         assert blown < log.index('alertentity allies_last',blown) < landed
         seen = [(m.start(),tuple(map(int,m.groups()))) for m in re.finditer(r'\((-?\d+) (-?\d+) (-?\d+)\) :',log)]
-        on = [at for at,(x,y,z) in seen if -7122 < x < -6840 and -2658 < y < -2454]
+        on = [at for at,(x,y,z) in seen if -7336 < x < -6840 and -2658 < y < -2376]
         print(mode,'on the new start:',sum(at<blown for at in on),'before the blast,',sum(blown<at<landed for at in on),
               'while the train runs,',sum(at>landed for at in on),'after')
         assert on and on[-1] == seen[-1][0]
@@ -372,14 +372,12 @@ def verify(mode,log):
         assert eyes[-3][1] < -1330, eyes
         assert at_start(eyes[-2],'axis_last'), eyes
         # And the Allies west of the wreck.
-        x,y,z = eyes[-1]
-        assert -7122 < x < -6840 and -2658 < y < -2454, eyes
+        assert at_start(eyes[-1],'allies_last'), eyes
     if mode=='post':
         # Built by an Allied engineer; who then dies comes back in the passage before it, without choosing it.
         assert start_number('Command Post') == 4
         assert 'Allied Command Post constructed' in log
-        x,y,z = eyes[-2]
-        assert -4530 < x < -4290 and -1830 < y < -1610, eyes
+        assert at_start(eyes[-2],'allies_forward'), eyes
         # 3 is the stage's own start, for who would rather not come from the post.
         assert min(hypot(eyes[-1][0]-a,eyes[-1][1]-b) for k,(a,b) in places().items() if k[0]=='allies_last') < 45, eyes
     if mode.startswith('starts'):
@@ -399,6 +397,10 @@ def verify(mode,log):
                         wrong.append((tag,want,minor,near,said))
         assert not wrong, wrong
         print(count,'picks right')
+        # The flag on the command map stands where the client was last told.
+        flag = tuple(map(int,re.findall(r'\d+: \\s\\Allied Spawn\\x\\(-?\d+)\\y\\(-?\d+)',log)[-1]))
+        print('the Allied flag at',flag)
+        assert flag == ALLIED_STARTS[int(mode[-1])-1][:2], flag
     if mode=='nolast':
         assert log.rsplit('GScript Action: wm_setwinner 0',1)[1].count('GScript Action: alertentity axis_last') == 2
         assert 'trigger runaway start' not in log and 'trigger game_manager landed' not in log
@@ -611,12 +613,15 @@ set cg_draw2d 1
         run(mode,CAR.replace('JPEG carriage','JPEG premature')+SWITCH+CAR+CRASH+BEACON)
     if mode in ('starts1','starts2','starts3'):
         # One stage a run: together they would outlast the round.
-        join = {'axis':'team s\nwait 20\nteam r 2 0 0\nset fixedtime 200\nwait 300\nset fixedtime 32\n',
-                'allies':'team s\nwait 20\nteam b 2 0 0\nset fixedtime 200\nwait 300\nset fixedtime 32\ngod\n'}
+        # The wait after a kill has to outlast the Axis' 30 s wave: a frame here is 100 ms of the server's time.
+        join = {'axis':'team s\nwait 20\nteam r 2 0 0\nset fixedtime 200\nwait 340\nset fixedtime 32\n',
+                'allies':'team s\nwait 20\nteam b 2 0 0\nset fixedtime 200\nwait 340\nset fixedtime 32\ngod\n'}
         def picks(n):
-            return ''.join(join[team]+''.join(f'setspawnpt {major} {minor}\nwait 20\nkill\nwait 10\nset fixedtime 200\nwait 285\n'
+            return ''.join(join[team]+''.join(f'setspawnpt {major} {minor}\nwait 20\nkill\nwait 10\nset fixedtime 200\nwait 340\n'
                 f'set fixedtime 32\nwait 60\nset picked PICK{n+1}{team}{major}\npicked\nwait 4\nviewpos\nwait 4\n' for major,minor,_ in picks)
-                for team,picks in zip(('axis','allies'),PICKS[n]))+'god\n'
+                +MAP.replace('command',f'flags_{team}')
+                for team,picks in zip(('axis','allies'),PICKS[n]))+'god\nconfigstrings\nwait 20\n'
+        # The map of each team, for the flags: each stands where its team starts in this stage.
         run(mode,(SWITCH if mode!='starts1' else '')+(CAR+CRASH if mode=='starts3' else '')+picks(int(mode[-1])-1))
     if mode=='post':
         run(mode,SWITCH+CAR+CRASH+f'''setviewpos -3739 -1939 -31 22 45 0 1

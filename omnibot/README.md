@@ -2,7 +2,7 @@
 
 | File | What it is |
 | --- | --- |
-| `trainyard.way` | The waypoints Omni-bot loads (2855 waypoints, 10739 links). |
+| `trainyard.way` | The waypoints Omni-bot loads (2844 waypoints, 10721 links). |
 | `trainyard.gm` | The goal script: opens and closes the gates, moves both teams from the switch to the carriage to the beacon. |
 | `trainyard_goals.gm` | The posts each team takes around the switch, the carriage and the beacon. |
 | `trainyard.way.csv` | The waypoints as text, the form `waypoint_import` reads. Only needed to make the `.way`. |

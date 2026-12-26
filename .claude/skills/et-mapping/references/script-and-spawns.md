@@ -32,8 +32,9 @@ Positions are the user's. The rest is engine behaviour:
 - `alertentity` on a spawn group turns it on, and a second time turns it off.
 - Both teams share one row of numbers for `setspawnpt`, in the order of the `team_WOLF_objective` markers in the map. Give the low numbers to those who need them. What a player types must be what `listspawnpt` and the fireteam list show.
 - 0 is automatic: point `setautospawn` at the foremost start as the round moves on. Most players never type anything else, so the others are for going back or avoiding the command post.
-- Starts of which only one is open at a time can share a marker.
-- Give each place in a start an `id`, counted from 1 in every start, front row first (`number_spawns()`).
+- Starts of which only one is open at a time can share a marker. The flag on the map stands at the marker, so it has to move along: `set` its `origin`, then `setstate` it to `invisible` and back to `default`. The engine sends the place on, to the clients and to its own choice of a start, only when the state changes: `default` on a marker that is `default` already does nothing. `starts1` to `starts3` read the place from the client.
+- `logic.start_block()` lays a start out as one block and gives each place its `id`: from 1 in every start, front row first, left to right. 32 places a start.
+- `python3 tools/probe/starts.py PK3` stands a player's box on every place: none stuck, none too close, none high over its ground.
 - A team loses a start with its stage.
 
 ## Stages
