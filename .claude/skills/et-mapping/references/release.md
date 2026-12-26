@@ -49,3 +49,7 @@ The readme credits every borrowed image, sound and model with map and author. Wr
 The repo is meant to go public. `git config core.hooksPath hooks` turns on a pre-commit check for database addresses and deployment variables. It does not look for host names or e-mail addresses, so look for those yourself. Builds, pk3s, `references/` and `feedback/` stay out of git. Commit, install and publish only when the user asks.
 
 `python3 tools/publish.py <empty folder>` writes the public copy: what git tracks, less what `.gitattributes` leaves out, with the review dates and note numbers taken out of the comments. It stops on private details. A release carries the versioned pk3 and the bot files, takes its text from `releases/VERSION.md`, and is a full release, never marked pre-release.
+
+`python3 tools/release.py` does it all: it compares the version in the layout, the readme and the package, wants a clean tree and the very package that lies in the client the user walked it in, and says what it would do. `--go` exports, pushes, tags and uploads; `--replace` takes down the release of the same version first. Only when the user has said yes to that build.
+
+A build on GitHub was tried on 26 December and dropped: an hour and a half, for a package nobody had walked.

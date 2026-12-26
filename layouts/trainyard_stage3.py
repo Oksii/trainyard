@@ -357,7 +357,10 @@ def hull(yard):
     # line is void.
     D, Y = Frame(yard, 138.5, 1145.2), Frame(yard, 207.7, 1209.8)
     C, long = Frame.along(yard, (237.6, 1209.6), (263.4, 1191.4))
-    line = [(40, 1063), (40, 1121.6), (57, 1121.6), (57, 1133.6), (85.9, 1133.6), (85.9, 1158), (127.2, 1158), (140, 1170.5), (140, 1193.4), (158.5, 1193.4), (158.5, 1179), D.at(38, -2.6), D.at(49.4, -2.6), (183.4, 1192),
+    # At the west end it stays empty: houses and then a hill stood there for a day, and neither fitted the map. It
+    # stands a hand's breadth clear of the works' west wall, which it hid. Not further: behind the shed a yard opened
+    # that one saw into from above.
+    line = [(57, 1063), (57, 1133.6), (85.2, 1133.6), (85.2, 1158), (127.2, 1158), (140, 1170.5), (140, 1193.4), (158.5, 1193.4), (158.5, 1179), D.at(38, -2.6), D.at(49.4, -2.6), (183.4, 1192),
             (206.8, 1211.6), Y.at(-1.4, -7), Y.at(47, -7), Y.at(47, 19.4), (271.4, 1195.6)]
     for a, b in ((9, 1063), (57, 1063)), *zip(line, line[1:]):
         F, n = Frame.along(yard, a, b)
@@ -439,19 +442,6 @@ def ground(yard):
     culvert(yard, W, 16.5, -100, -60, 270)
     outlet(yard, W, 4.4, 0, 20)
     outlet(yard, W, 28.6, 0, 0, 16)
-
-
-def west_row(yard):
-    """Houses behind the wall at the canal's west end. Only sky stood there, and from the hill one looked over the wall
-    into nothing. Nobody gets there; windows only on the side one sees. No
-    further south: from the alley behind the White Building a fourth house showed through the sky."""
-    B, unseen = yard.box, (0, 2, 3)
-    B(40, 1063, 60, 1121.6, BASE, 140, DIRT)
-    house(yard, [(44, 1064), (58, 1064), (58, 1084.4), (44, 1084.4)], 400, PLASTER, (150, 238, 326), 3, 66, 2.2, unseen, 5, 100, 3, TILE,
-          base=(1, RUBBLE), timber=1, dormers=(1, ))
-    house(yard, [(47, 1084.4), (56.6, 1084.4), (56.6, 1102.6), (47, 1102.6)], 300, UPRIGHT, (212, ), 3, 60, 2.8, unseen, 4, 80, 2.6, SLATE)
-    house(yard, [(43, 1102.6), (58.4, 1102.6), (58.4, 1117.6), (43, 1117.6)], 372, ASHLAR, (180, 276), 2.8, 70, 2.6, unseen, 6, 100, 3, FLAGS, dormers=(1, ))
-    Frame(yard, 0, 0, 0).chimney(49.5, -1093, 300, 520, 1.6)
 
 
 def edge(yard):
@@ -2123,7 +2113,7 @@ def viaduct(yard):
 def build(yard):
     hull(yard)
     wreck(yard)
-    for part in (ground, west_row, backdrop, edge, locks, white, wreck_ramp, alley, warehouse, pad, greengrid, shops, courtyard, bridge, boats, spawn,
+    for part in (ground, backdrop, edge, locks, white, wreck_ramp, alley, warehouse, pad, greengrid, shops, courtyard, bridge, boats, spawn,
                  objective, command_post, marks, decor, viaduct):
         part(yard)
 

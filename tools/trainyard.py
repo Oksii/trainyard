@@ -184,6 +184,18 @@ def light_pages(bsp):
         Image.fromarray((image*gain[..., None]).astype('uint8')).save(path)
 
 
+def shader_list(etl):
+    """The paks' shader files by name, for q3map2, which reads only those a list names. An editor's setup leaves such a
+    list in the game's folder; a plain install has none, and the ground then lost its material (on GitHub)."""
+    if (etl/'etmain/scripts/shaderlist.txt').exists():
+        return []
+    names = set()
+    for i in range(3):
+        with zipfile.ZipFile(etl/f'etmain/pak{i}.pk3') as pak:
+            names |= {n[8:-7].lower() for n in pak.namelist() if n.lower().startswith('scripts/') and n.endswith('.shader')}
+    return sorted(names)
+
+
 def compile_all(yard, entities, shader, files, etl, out, home, pack=False, redraw=False):
     """The map file, its compile, and all that is worked into the BSP afterwards."""
     name = stage.name
@@ -558,7 +570,7 @@ textures/ty_switch/{path}
     problems += checks.check_script(entities, script())
     if problems:
         raise SystemExit(problems)
-    (home/'shaderlist.txt').write_text(name+'\n')
+    (home/'shaderlist.txt').write_text(''.join(f'{n}\n' for n in [*shader_list(etl), name]))
     for folder in [home, out/'scripts']:
         (folder/f'{name}.shader').write_text(shader)
     (out/'scripts'/f'{name}.arena').write_text(logic.arena(stage))

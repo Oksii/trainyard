@@ -69,7 +69,8 @@ rebuild if the caps changed.
 
 The version is `VERSION` in `layouts/trainyard.py` and only names the package, so
 `/callvote map trainyard` keeps working. For the next version change it there and
-in `layouts/trainyard_readme.txt`, and write `releases/<version>.md`. With several packages installed the game takes
+in `layouts/trainyard_readme.txt`, and write `releases/<version>.md`. `python3 tools/release.py`
+then shows what it would release, and with `--go` does it. With several packages installed the game takes
 the alphabetically last: b9 beats a1, but b10 would lose to b9.
 
 ## Licence
