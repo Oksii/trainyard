@@ -3,6 +3,7 @@ from io import BytesIO
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+from PIL import ImageFilter
 
 
 def stencil(name):
@@ -91,6 +92,114 @@ def build_gate(side=False):
     data = BytesIO()
     sheet.save(data,'JPEG',quality=95)
     return data.getvalue()
+
+
+def panel_burnt():
+    """The East Gate's control after a blast: soot, empty gauges, torn cables."""
+    rng = np.random.default_rng(26)
+    sheet = Image.new('RGB',(256,128),'#2a2521')
+    pen = ImageDraw.Draw(sheet)
+    pen.rectangle((6,6,249,121),fill='#38302a',outline='#15110f',width=3)
+    for x,y,r in ((150,34,17),(192,34,17),(171,70,12)):
+        pen.ellipse((x-r,y-r,x+r,y+r),fill='#0a0908',outline='#6b5c4c',width=3)
+        a = rng.uniform(0,6)
+        pen.polygon([(x,y),(x+r*.8*np.cos(a),y+r*.8*np.sin(a)),(x+r*.8*np.cos(a+.7),y+r*.8*np.sin(a+.7))],fill='#8d8a80')
+    for k in range(9):
+        for y in (24,46):
+            pen.rectangle((20+k*11,y,26+k*11,y+11),fill='#0d0b0a' if rng.random() < .6 else '#5b4c3d')
+    pen.polygon([(24,70),(74,64),(118,78),(104,112),(60,106),(30,114)],fill='#070606',outline='#5e4f41')
+    for colour in ('#7c2f22','#3f4c4d','#8a6b32','#2e2a28','#7c2f22'):
+        x,y = rng.uniform(40,100),rng.uniform(74,90)
+        line = [(x,y)]
+        for _ in range(4):
+            x,y = x+rng.uniform(-13,16),y+rng.uniform(4,12)
+            line.append((x,y))
+        pen.line(line,fill=colour,width=3,joint='curve')
+    y,x = np.mgrid[:128,:256]
+    soot = np.exp(-((x-90)/70)**2-((y-80)/46)**2)
+    pixels = np.asarray(sheet,float)*(1-.72*soot)[...,None]*rng.normal(1,.09,(128,256,1))
+    data = BytesIO()
+    Image.fromarray(pixels.clip(0,255).astype('uint8')).save(data,'JPEG',quality=93)
+    return data.getvalue()
+
+
+def defend_icon(what):
+    """What the Axis see on the command map where the Allies see dynamite or a building site: the thing itself, in the muted
+    colours and with the soft shadow of the stock icons, and no larger than it has to be."""
+    S = 4
+    sheet = Image.new('RGBA',(128*S,128*S))
+    pen = ImageDraw.Draw(sheet)
+    ink = '#0d0c0a'
+    def box(a,b,c,d,fill,edge=2):
+        pen.rectangle((a*S,b*S,c*S,d*S),fill=fill,outline=ink,width=edge*S)
+    def disc(x,y,r,fill,edge=2):
+        pen.ellipse(((x-r)*S,(y-r)*S,(x+r)*S,(y+r)*S),fill=fill,outline=ink,width=edge*S)
+    if what == 'carriage':                                # a goods wagon from the side: roof, sliding door, two axles
+        box(26,78,102,85,'#2c2a27')
+        for x in (43,85):
+            disc(x,88,10,'#4b4a47',3)
+            disc(x,88,3,'#8b8982',1)
+        box(28,42,100,79,'#6f4a34',3)
+        for x in range(36,100,8):
+            pen.line((x*S,45*S,x*S,76*S),fill='#4d3223',width=S)
+        box(51,42,77,79,'#8a6146',3)
+        pen.line((53*S,76*S,75*S,45*S),fill='#4d3223',width=2*S)
+        pen.polygon([(24*S,43*S),(32*S,34*S),(96*S,34*S),(104*S,43*S)],fill='#8d8a82',outline=ink,width=2*S)
+    elif what == 'switch':                                # the lever frame: three levers on a plinth
+        for x,lean,knob in ((46,-10,'#9b2f22'),(64,3,'#8f8b80'),(82,12,'#8f8b80')):
+            pen.line((x*S,80*S,(x+lean)*S,38*S),fill=ink,width=9*S)
+            pen.line((x*S,80*S,(x+lean)*S,38*S),fill='#a39f94',width=5*S)
+            disc(x+lean,36,7,knob)
+        box(32,74,96,92,'#5b5a54',3)
+        box(28,90,100,98,'#3a3934',3)
+    elif what == 'generator':                             # an engine block with its flywheel and exhaust
+        box(76,32,84,54,'#4a4843')
+        box(48,50,98,84,'#6b6a4d',3)
+        for x in range(58,96,8):
+            pen.line((x*S,56*S,x*S,76*S),fill='#3b3a2a',width=3*S)
+        disc(44,68,19,'#55534c',3)
+        disc(44,68,7,'#98958a')
+        box(30,86,102,94,'#33322d',3)
+    else:                                                 # a field radio with its aerial
+        pen.line((82*S,54*S,92*S,24*S),fill=ink,width=6*S)
+        pen.line((82*S,54*S,92*S,24*S),fill='#a8a69c',width=3*S)
+        box(32,52,96,96,'#59604c',3)
+        disc(50,74,13,'#2b2d26',3)
+        for r in (4,8):
+            pen.ellipse(((50-r)*S,(74-r)*S,(50+r)*S,(74+r)*S),outline='#6d7162',width=S)
+        box(68,60,90,71,'#c9b983')
+        for x in (73,85):
+            disc(x,83,5,'#a8a69c')
+    shade = Image.new('RGBA',sheet.size)
+    shade.putalpha(sheet.getchannel('A').point(lambda v: v*7//10))
+    out = Image.new('RGBA',sheet.size)
+    out.alpha_composite(shade.filter(ImageFilter.GaussianBlur(4*S)),(3*S,4*S))
+    out.alpha_composite(sheet)
+    data = BytesIO()
+    out.resize((128,128),Image.LANCZOS).save(data,'TGA')
+    return data.getvalue()
+
+
+def icon_shader(name,image=None,size=1):
+    """As the engine's own limbo icons. `size` shrinks the picture about its middle."""
+    k = 1/size
+    shrink = f'tcMod transform {k:.3f} 0 0 {k:.3f} {(1-k)/2:.3f} {(1-k)/2:.3f}' if size != 1 else ''
+    return f"""
+{name}
+{{
+    nopicmip
+    nocompress
+    nomipmaps
+    {{
+        {'clampmap' if size != 1 else 'map'} {image or name}.tga
+        {shrink}
+        depthFunc equal
+        blendfunc blend
+        rgbGen vertex
+        alphaGen vertex
+    }}
+}}
+"""
 
 
 def departures():

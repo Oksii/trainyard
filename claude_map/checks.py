@@ -179,6 +179,7 @@ def check_script(entities, text):
     scriptnames = {e.keys["scriptname"].lower() for e in entities if "scriptname" in e.keys}
     targetnames = {e.keys["targetname"].lower() for e in entities if "targetname" in e.keys}
     descriptions = {e.keys["description"] for e in entities if e.classname == "team_WOLF_objective"}
+    descriptions |= set(re.findall(r'^\s*message "([^"]+)"', text, re.M))         # a start's name can change with the stage
     for name in sorted(set(blocks) - scriptnames):
         problems.append(f"script block {name} has no entity with that scriptname")
     for name in sorted(scriptnames - set(blocks)):

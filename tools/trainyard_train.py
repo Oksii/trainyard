@@ -452,6 +452,16 @@ SCRIPT = """trainyard_horn_far
 	global
 }
 """
+# Battery's words about its generator, from pak0. The game reads Battery's own sound script on Battery only.
+SCRIPT += ''.join(f'''
+trainyard_{team}_generator_{what}
+{{
+	sound sound/vo/battery/{team}/hq_{file}.wav
+	voice
+	streaming
+}}
+''' for team, what, file in (('allies', 'destroy', 'gendyn'), ('allies', 'destroyed', 'gendest'),
+                             ('axis', 'constructed', 'genconst'), ('axis', 'destroyed', 'gendest')))
 
 
 def files(etmain):

@@ -651,3 +651,34 @@ class Frame:
                 self.picture_on(face, w, a, a+1.5, z+50, z+68, *win.image('blackout_a'), thick=.14)
         u, v = self.at(c+1, .5)
         cylinder(y, IRON, u, v, z+80, z+100, 3.5, cap=IRON, solid=False)
+
+
+def puddle(ground, u, v, a, b, deepest=11, rays=32, step=.1):
+    """Water in the hollow round (u, v), no wider than the half axes a and b: its level and its outline, which ends
+    everywhere just inside the ground. As ovals at a set height they stood in the air where the ground fell away.
+    None where the ground holds no water."""
+    spots = [(u+a*k*cos(i*tau/16), v+b*k*sin(i*tau/16)) for k in (0, .15, .3, .45, .6, .75) for i in range(16)]
+    u, v = min(spots, key=lambda p: ground(*p))
+    ways = []
+    for i in range(rays):
+        du, dv = a*cos(i*tau/rays), b*sin(i*tau/rays)
+        n = max(2, round(hypot(du, dv)/step))
+        ways.append([(u+du*k/n, v+dv*k/n) for k in range(n+1)])
+    level = min(min(max(ground(*p) for p in way) for way in ways)-1, ground(u, v)+deepest)
+    if level < ground(u, v)+2:
+        return None
+    rim = []
+    for way in ways:
+        k = next(k for k, p in enumerate(way) if ground(*p) >= level+1)
+        rim.append(way[k])
+    # No edge between two of its corners over lower ground.
+    for _ in range(40):
+        low = [i for i, (p, q) in enumerate(zip(rim, rim[1:]+rim[:1]))
+               if min(ground(p[0]+(q[0]-p[0])*t, p[1]+(q[1]-p[1])*t) for t in (.25, .5, .75)) < level]
+        if not low:
+            return level, rim
+        level -= .5
+        if level < ground(u, v)+2:
+            return None
+        rim = [way[next(k for k, p in enumerate(way) if ground(*p) >= level+1)] for way in ways]
+    return None

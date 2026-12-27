@@ -30,7 +30,7 @@ SPACING = 150.0        # walking distance a waypoint covers around itself
 DETOUR = 1.35          # a link is added where the graph is this much longer than the walk
 # Flag bits, read back from Omni-bot (Wp.SetWaypointFlag, then waypoint_export).
 CLOSED, CROUCH = 0x20, 0x40
-SOLID = {'generator'}   # stands (or lies wrecked) all round: nobody walks through it
+SOLID = {'generator', 'east_control'}   # stand (or lie wrecked) all round: nobody walks through it
 # What the runaway train opens on its way: the walls and blocks it breaks, and its gates.
 BROKEN = {'runaway_barricade', 'runaway_wall', 'runaway_wall2', 'runaway_block_a', 'runaway_block_b'}
 TRAIN = BROKEN | {'rail_gate_east', 'rail_gate_west', 'wash_gate_west'}

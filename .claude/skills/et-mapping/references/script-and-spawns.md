@@ -12,6 +12,12 @@ Script blocks are Python lists made into text by `logic._block`; `script()` in `
 **Objectives**
 - A constructible needs a parent `trigger_objective_info`. An `origin` key on a `func_constructible` stops it being drawn.
 - `constructible_class`: 2 falls to satchels and dynamite, 3 to dynamite only, 1 to every explosive.
+  Class 1 loses its destroy sign once built and dynamite cannot be armed on it (seen in `tools/cutout.py class1`), so keep 2, let a hull take the grenades, and give the trigger `customaxisimage`/`customalliesimage` with `logic.GRENADE_ICONS`.
+- Signs: the attackers see what destroys it, the defenders the object with a shield (`logic.DEFEND_ICONS`). A trigger set invisible hides its sign, so an objective of a later stage has a `misc_commandmap_marker` standing in until its stage opens.
+- The engine announces dynamite planted and defused, with picture and voice. Never announce it in the script as well. All other events use plain `wm_announce`, as the stock maps do.
+- Voices: `logic.voices(allies, axis)` beside each announcement. `allies_hq_*`/`axis_hq_*` work on every map; a stock map's own lines have to be named again in the map's `.sounds` file (`SCRIPT` in `tools/trainyard_train.py`).
+- The sign under the crosshair comes from the first solid or trigger entity the look hits. Everything a player aims at has to be in the objective's own entity; over an unseen hull goes `logic.hint_through` (never without its flags: the Use key would set the objective off).
+- Try a change to these in the small map first: `python3 tools/cutout.py build`, then its modes, up to three at once.
 - `constructible_chargebarreq 1.5` sets the cost in charge bars. Engineers with the stamina skill pay two thirds.
 - Damage by grenades and airstrikes: an unseen `script_mover` hull with health round the object, whose death runs `kill`. A scripted kill raises no `death` event; call your own trigger. `tools/gentest.py` proves the whole pattern, including why the object needs a buried brush for blasts to see it.
 - To remove an objective's icon, `delete` its trigger. `setstate invisible` leaves it.
@@ -43,6 +49,12 @@ Keep the state in `game_manager` with an `accum`, and move on with one trigger p
 
 Put options for servers in one commented block in the spawn event, one line each. A server overrides the script with its own copy in `mapscripts/`; the `nolast` and `flat` checks do exactly that.
 
+The script is read by server owners and other mappers, so it is laid out as etl_base, etl_supply, etl_adlernest and etl_sp_delivery are. `logic._block` does it (`tidy`): accums, `setstate`, objectives, settings, triggers, spawns with both `setautospawn` together, then between `vo` lines `wm_announce` with the voices right after, winner; a blank line between groups. Nothing passes a `wait` or a condition. Pass `timed=True` for a timeline. An event with comment lines is left as written. `logic.arrange` puts a banner over each part of the map; a new block has to be named in `SECTIONS`.
+
+Flags (`team_WOLF_objective`) and spawn places (`team_CTF_*spawn`) are not connected: the game uses the enabled place of the team nearest the chosen flag. Switch a flag and its places in the same event. `set { message "..." }` renames a flag; toggle its state to send the change. `setautospawn` with a name no flag has at that moment stops the server.
+
+An MG 42 cannot start broken, and script `kill` removes it. `logic.gun_entities` gives it 1 health and breaks it with a tiny `func_explosive`; `repairmg42` or an engineer mends it.
+
 ## Trainyard only
 
-Clock 12 minutes for the whole map, set once. Respawn 30 s for Axis, 20 s for Allies, as nearly every competitive map script has it. `STARTS` has the marker order. Axis 1 and 2 are the second and third stage's starts, Allies 3 is their one "Allied Spawn", 4 is the command post, 5 is Gas Works.
+Clock 12 minutes for the whole map, set once. Respawn 30 s for Axis, 20 s for Allies, as nearly every competitive map script has it. `STARTS` has the marker order. Axis 1 and 2 are the second and third stage's starts, Allies 3 is their one marker, which moves and changes its name with the stage (`ALLIED_NAMES`: South Basin, Rail Bridge, Crash Site), 4 is the command post, 5 is Gas Works.

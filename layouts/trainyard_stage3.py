@@ -22,14 +22,13 @@ from claude_map.mapfile import Brush, Entity, column, origin
 from layouts import trainyard as ty
 from layouts import trainyard_canal as canal
 from layouts import trainyard_runaway as run
-from layouts.shapes import (Frame, P, Patch, area, barrel, bent, block, convex, cylinder, dome, lantern, straight, tube, turned)
+from layouts.shapes import (Frame, P, Patch, area, barrel, bent, block, convex, cylinder, dome, lantern, puddle, straight, tube, turned)
 from layouts.trainyard_ground import height as ground_height
 from layouts.trainyard import BALLAST, BEAM, BRICK, CONCRETE, GOLD, IRON, RUST, SKY, STEEL, WOOD, solid, xy
 
 BASE = ty.BASE
 BANK, PAD, BED = canal.BANK, canal.PAD, canal.BED
 # The Allies' own start in every stage, by one name and number. Its marker goes along (ALLIED_STARTS).
-ALLIED_SPAWN = 'Allied Spawn'
 UPPER, STORE, MG = 16, 64, 20           # the White Building's hall, the warehouse's upper floor, the MG's
 CAULK, CLIP = 'common/caulk', 'common/clip'
 FLOORING = 'ty_switch/floorboards'      # softened planks (tools/trainyard.py)
@@ -427,12 +426,12 @@ def ground(yard):
         yard.entities.append(Entity('misc_model', dict(model='models/mapobjects/plants_sd/catailfoliage.md3', angle=str(i*67 % 360),
                                                        modelscale=str(round(.8+.1*(i % 4), 2)),
                                                        origin=origin(*(round(q) for q in xy(u, v)), round(canal.height(u, v))-3))))
-    # Water lies in the hollows of the bed.
+    # Water lies in the hollows of the bed, and only there: `puddle` ends it inside the ground all round.
     for u, v, a, b in canal.PUDDLES:
-        n = 14
-        rim = [(u+a*(1.05+.13*sin(i*2.3+u))*cos(i*tau/n), v+b*(1.05+.13*sin(i*2.3+u))*sin(i*tau/n)) for i in range(n)]
+        z, rim = puddle(canal.height, u, v, a, b)
+        mid = (sum(p[0] for p in rim)/len(rim), sum(p[1] for p in rim)/len(rim))
         for p, q in zip(rim, rim[1:]+rim[:1]):
-            yard.brushes.append(column([P(u, v), P(*p), P(*q)], canal.WATER-30, canal.WATER, 'ty_switch/pool',
+            yard.brushes.append(column([P(*mid), P(*p), P(*q)], z-30, z, 'ty_switch/pool',
                                        'common/nodrawwater', 'common/nodrawwater', detail=True))
     # What closes the canal's west end: the sewer it came from.
     W = Frame(yard, 64, 1088, 90)
@@ -1276,7 +1275,7 @@ def courtyard(yard):
     # One window over the canal, with a broken machine gun in it.
     K.wall('s', 0, .9, 0, 15.56, MG, TOP, [(6, 9.4, MG+38, MG+132, 'arch')], BRICK, CONCRETE)
     K.box(5.8, -.2, 9.6, 1, MG+34, MG+39, CONCRETE)
-    yard.broken_mg(*K.at(7.7, 1), MG+22, round(K.yaw-90) % 360)
+    yard.broken_mg('mg_building', *K.at(7.7, 1), MG+22, round(K.yaw-90) % 360)
     K.wall('t', -.2, .7, 0, 6.5, MG, TOP)
     K.wall('s', 5.7, 6.5, -.2, 3.4, MG, TOP, [(.6, 3.2, MG, MG+122, 'arch')], BRICK, CONCRETE)
     K.wall('t', 14.4, 15.56, 0, 17.9, MG, TOP, [(10.4, 13.4, MG+40, MG+124, 'arch')], BRICK, CONCRETE)
@@ -1838,14 +1837,14 @@ def objective(yard):
     # Starts: 32 places each. The Axis' between the crates and the shelves, four a row.
     middle = P(*S.at(11.9, 8.1))
     yard.entities += logic.start_block('axis', 'axis_last', middle, 180+S.yaw, 121, 4, 8, 66, 66, lambda x, y: BANK+33)
-    yard.entities.append(logic.start_marker('Spawn Warehouse', (*middle, BANK+40), 'axis_south', 'axis'))
+    yard.entities.append(logic.start_marker('Warehouse', (*middle, BANK+40), 'axis_south', 'axis'))
 
     def ground(x, y):
         u, v = 320+x/30, 1020-y/30
         return max(canal.height(u+a, v+b) for a in (-.6, 0, .6) for b in (-.6, 0, .6))+32
     # The Allies' reaches back to the west: the train's wreck comes down south-east of it.
     yard.entities += logic.start_block('allies', 'allies_last', ty.ALLIED_STARTS[2], 0, 0, 4, 8, 78, 64, ground)
-    yard.entities.append(logic.start_marker(ALLIED_SPAWN, ty.ALLIED_STARTS[0], 'allies_south', 'allies', True))
+    yard.entities.append(logic.start_marker(ty.ALLIED_NAMES[0], ty.ALLIED_STARTS[0], 'allies_south', 'allies', True))
 
 
 def command_post(yard):
@@ -1877,15 +1876,15 @@ def command_post(yard):
 
 
 def marks(yard):
-    """Signs on the command map for the beacon and the command post. The engine forgets a construction's own
-    sign when its zone is switched off before the last stage, and does not make it again."""
-    C, _ = Frame.along(yard, (190.5, 1082), (199.5, 1091))
+    """The beacon's sign on the command map for the Axis, who have nothing to build there. The Allies see the engine's own.
+    Where a server forces every stage they need one too: the engine forgets a construction's sign when its zone is
+    switched off, and does not make it again."""
     for name, (u, v), image, flags, long, short in (
-            ('beacon_mark', CRATE, 'const', 19, 'the Radio Beacon', 'Radio Beacon'),
-            ('post_mark', C.at(6, 4.2), 'bo', 67, 'the Command Post', 'Command Post')):
+            ('beacon_mark', CRATE, 'const', 17, 'the Radio Beacon', 'Radio Beacon'),
+            ('beacon_mark_allies', CRATE, 'const', 18, 'the Radio Beacon', 'Radio Beacon')):
         x, y = map(round, P(u, v))
-        pics = dict(customaxisimage=f'gfx/limbo/cm_{image}axis' if image == 'const' else 'gfx/limbo/cm_bo_axis',
-                    customalliesimage=f'gfx/limbo/cm_{image}allied' if image == 'const' else 'gfx/limbo/cm_bo_allied')
+        pics = dict(customaxisimage=logic.DEFEND_ICONS['beacon'],
+                    customalliesimage=f'gfx/limbo/cm_{image}allied')
         # Its zone hangs in the sky: nobody touches it.
         zone = column([(x-8, y-8), (x+8, y-8), (x+8, y+8), (x-8, y+8)], 700, 716, *['common/trigger']*3, detail=True)
         yard.entities += [
@@ -2119,9 +2118,15 @@ def build(yard):
 
 
 # ---- the script ---------------------------------------------------------
+# By team: 0 the Axis, 1 the Allies.
+BUILD_POST = 'axis_hq_compost_construct', 'allies_hq_compost_construct'
+# The global accum that says who holds the post: 0 nobody, 1 the Allies, 2 the Axis.
+POST = 5
+
+
 def post_script():
-    blocks = [logic._block('neutral_compost_toi', [('spawn', ['wait 1000', 'setstate neutral_compost_toi invisible',
-                                                              'setstate allies_post invisible'])]),
+    """Either team may build it from the first minute, unless the last stage is off."""
+    blocks = [logic._block('neutral_compost_toi', [('spawn', ['wait 1000', 'setstate allies_post invisible'])]),
               logic._block('neutral_compost_closed_model', [('spawn', [])])]
     for side, team, other in (('allied', 1, 'Axis'), ('axis', 0, 'Allied')):
         name, model = f'{side}_compost_built', f'{side}_compost_built_model'
@@ -2129,19 +2134,25 @@ def post_script():
         up, down = [f'setstate {model} default', 'setstate neutral_compost_closed_model invisible'], [
             f'setstate {model} invisible', 'setstate neutral_compost_closed_model default']
         label = 'Allied' if team else 'Axis'
+        # Headquarters' words as on the stock maps: who lost the post hears so, the others are told to build theirs.
+        said = {True: logic.voices('allies_hq_compost_constructed', 'axis_hq_compost_constructed_allies'),
+                False: logic.voices('allies_hq_compost_constructed_axis', 'axis_hq_compost_constructed')}[bool(team)]
+        lost = {True: logic.voices('allies_hq_compost_damaged', 'axis_hq_compost_construct'),
+                False: logic.voices('allies_hq_compost_construct', 'axis_hq_compost_damaged')}[bool(team)]
         # Alerting a start turns it on, and alerting it again turns it off.
         extra = [['alertentity allies_forward', 'setstate allies_post default', 'setautospawn "Command Post" 1'],
-                 ['alertentity allies_forward', 'setstate allies_post invisible', f'setautospawn "{ALLIED_SPAWN}" 1']] if team else [[], []]
+                 ['alertentity allies_forward', 'setstate allies_post invisible', 'trigger allies_south auto']] if team else [[], []]
         note = ' The Allies can start in the courtyard!' if team else ''
         blocks += [
             logic._block(name, [('spawn', ['wait 400', *charge(1), f'sethqstatus {team} 0', 'constructible_class 2']),
                                 ('buildstart final', [f'setstate {model} underconstruction', 'setstate neutral_compost_closed_model invisible']),
-                                # From here on the engine shows its own sign.
-                                ('built final', [*up, 'setstate post_mark invisible', *charge(.75), f'sethqstatus {team} 1', *extra[0],
-                                                 f'wm_announce "{label} Command Post constructed. Charge speed increased!{note}"']),
+                                ('built final', [f'globalaccum {POST} set {1 if team else 2}', *up, *charge(.75), f'sethqstatus {team} 1', *extra[0],
+                                                 f'wm_announce "{label} Command Post constructed. Charge speed increased!{note}"', *said,
+                                                 logic.remind('remove', team, BUILD_POST[team])]),
                                 ('decayed final', down),
-                                ('death', [*down, *charge(1), f'sethqstatus {team} 0', *extra[1],
-                                           f'wm_announce "{other} team has destroyed the {label} Command Post!"'])]),
+                                ('death', [f'globalaccum {POST} set 0', *down, *charge(1), f'sethqstatus {team} 0', *extra[1],
+                                           f'wm_announce "{other} team has destroyed the {label} Command Post!"', *lost,
+                                           *(logic.remind('add', t, line) for t, line in enumerate(BUILD_POST))])]),
             logic._block(model, [('spawn', ['wait 400', f'setstate {model} invisible'])])]
     return blocks
 
@@ -2161,24 +2172,44 @@ CHARGE = [
 def script():
     start = ['trigger runaway start',
              'wm_announce "Carriage destroyed! Runaway train on the middle track!"',
+             *logic.voices('allies_hq_objective_destroyed', 'axis_hq_objective_destroyed'),
              # Both starts move at once, before the train is through: its wreck comes down beside the Allied one, 45 units clear.
-             'alertentity axis_next', 'setstate axis_west invisible', 'setautospawn "Spawn Warehouse" 0',
-             'alertentity allies_next', 'alertentity allies_last', 'trigger allies_south third', f'setautospawn "{ALLIED_SPAWN}" 1']
-    skip = ['wm_announce "Carriage destroyed!"', 'wm_setwinner 1', 'wait 1500', 'wm_endround']
-    landed = [*logic._status(5, 0, 0), *logic._main_objective(5),
-              'setstate beacon_zone default', 'setstate neutral_compost_toi default', 'setstate beacon_mark default', 'setstate post_mark default',
-              'wm_announce "The way to the canal is open! Build the radio beacon on the helipad!"']
-    built = [*logic._status(5, 1, 2), 'wm_announce "Radio beacon built!"', 'wm_setwinner 1', 'wait 1500', 'wm_endround']
-    hide = ['wait 1000', 'setstate beacon_zone invisible',
-            'globalaccum 1 trigger_if_equal 0 beacon_zone closed', 'globalaccum 1 abort_if_equal 0', 'wm_number_of_objectives 5']
+             'alertentity axis_next', 'setstate axis_west invisible', 'setautospawn "Warehouse" 0',
+             'alertentity allies_next', 'alertentity allies_last', 'trigger allies_south third',
+             f'setautospawn "{ty.ALLIED_NAMES[2]}" 1', logic.KEEP_POST]
+    skip = ['wm_announce "Carriage destroyed!"', *logic.voices('allies_hq_objective_destroyed', 'axis_hq_objective_destroyed'), 'wm_setwinner 1', 'wait 1500', 'wm_endround']
+    landed = [*logic._status(5, 0, 0), *logic._main_objective(5), 'setstate beacon_zone default',
+              'wm_announce "The way to the canal is open! Build the radio beacon on the helipad!"',
+              f'globalaccum {POST} trigger_if_equal 0 last_stage post_open', f'globalaccum {POST} trigger_if_equal 2 last_stage post_axis']
+    built = [*logic._status(5, 1, 2), 'wm_announce "Radio beacon built!"',
+             *logic.voices('allies_hq_objective_captured', 'axis_hq_objective_lost'), 'wm_setwinner 1', 'wait 1500', 'wm_endround']
+    hide = ['wait 1000', 'setstate car_mark invisible', 'setstate beacon_mark_allies invisible',
+            f'globalaccum {logic.FORCED} trigger_if_equal 1 last_stage forced',
+            'globalaccum 1 trigger_if_equal 0 beacon_zone closed', 'globalaccum 1 abort_if_equal 0', 'wm_number_of_objectives 5',
+            # Only the Axis can walk to the post before the last stage.
+            logic.remind('add', 0, BUILD_POST[0])]
     return '\n\n'.join([
         logic._block('last_stage', [('spawn', hide), ('trigger skip', skip), ('trigger start', start),
-                                    ('trigger open', landed)]),
+                                    ('trigger open', landed),
+                                    ('trigger forced', ['setstate car_zone invisible', 'setstate car_hint invisible', 'setstate car_mark default',
+                                                        'setstate beacon_zone invisible', 'setstate beacon_mark_allies default']),
+                                    ('trigger post_open', [*logic.voices(BUILD_POST[1], BUILD_POST[0]), logic.remind('add', 1, BUILD_POST[1])]),
+                                    ('trigger post_axis', [logic.remind('add', 1, BUILD_POST[1])])]),
         # Without the last stage the Axis have no start there.
-        logic._block('beacon_zone', [('spawn', []), ('trigger closed', ['alertentity axis_last', 'setstate axis_south invisible'])]),
-        # Only a change of state sends the marker's new place to the clients and to who picks a start, so it goes off and on.
-        logic._block('allies_south', [('spawn', []), *((f'trigger {word}', ['set', '{', '\torigin "%d %d %d"' % at, '}', 'setstate allies_south invisible', 'setstate allies_south default'])
-                                                       for word, at in zip(('second', 'third'), ty.ALLIED_STARTS[1:]))]),
+        logic._block('beacon_zone', [('spawn', []), ('trigger closed', ['setstate beacon_zone invisible', 'alertentity axis_last', 'setstate axis_south invisible',
+                                                                             'setstate beacon_mark invisible', 'setstate beacon_mark_allies invisible', 'setstate neutral_compost_toi invisible'])]),
+        # Only a change of state sends the marker's new name and place to the clients and to who picks a start, so it goes off and on.
+        # `accum 0` is the stage. 0 gives the command post while the Allies hold it, else the stage's own start: `setautospawn`
+        # with a name no start has at the moment stops the server.
+        logic._block('allies_south', [('spawn', ['accum 0 set 0']), *((f'trigger {word}', ['set', '{', '\torigin "%d %d %d"' % at, f'\tmessage "{called}"', '}', 'setstate allies_south invisible',
+                                                                             'setstate allies_south default', f'accum 0 set {n}'])
+                                                       for n, word, at, called in zip((1, 2), ('second', 'third'), ty.ALLIED_STARTS[1:], ty.ALLIED_NAMES[1:])),
+                                      # The post last: an event goes on after what it triggers, so the last choice stands.
+                                      ('trigger auto', [*(f'accum 0 trigger_if_equal {n} allies_south auto_{n}' for n in range(3)),
+                                                        f'globalaccum {POST} trigger_if_equal 1 allies_south auto_post']),
+                                      ('trigger auto_post', ['setautospawn "Command Post" 1']),
+                                      *((f'trigger auto_{n}', [f'setautospawn "{called}" 1']) for n, called in enumerate(ty.ALLIED_NAMES))]),
         logic._block('wreck_ramp', [('spawn', ['wait 200', 'setstate wreck_ramp invisible'])]),
         logic._block('beacon', [('spawn', ['wait 200', 'constructible_class 2', *CHARGE]), ('built final', built)]), *post_script(),
-        *(logic._block(m, [('spawn', ['wait 1000', f'setstate {m} invisible'])]) for m in ('beacon_mark', 'post_mark'))])
+        # On the map from the start, as every objective.
+        *(logic._block(m, [('spawn', [])]) for m in ('beacon_mark', 'beacon_mark_allies', 'car_mark', 'generator_mark'))])

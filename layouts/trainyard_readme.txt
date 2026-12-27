@@ -1,5 +1,5 @@
 // ======================================================================
-// Trainyard, version b2 (beta), December 2026
+// Trainyard, version b3 (beta), December 2026
 // by oksii, gibhub.gg
 // A stopwatch map for Wolfenstein: Enemy Territory and ET: Legacy
 // ======================================================================
@@ -11,9 +11,9 @@ Inspired by Trainyard from Dirty Bomb by Splash Damage.
 
 /setspawnpt     Axis                              Allies
 0               current stage                     most forward, command post included
-1               West Freight (stage 2)
-2               Spawn Warehouse (stage 3)
-3                                                 current stage
+1               Freight (stage 2)
+2               Warehouse (stage 3)
+3                                                 current stage: South Basin, Rail Bridge, Crash Site
 4                                                 Command Post, once built
 5               Gas Works (stage 1)
 

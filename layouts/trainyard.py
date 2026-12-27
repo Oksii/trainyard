@@ -6,6 +6,7 @@ foundation. This is the whole map: the terrain mesh is in trainyard_ground.py
 and the window looks are in trainyard_windows.py.
 """
 import json
+import re
 from dataclasses import replace
 from math import atan2, cos, sin, pi, tau, hypot, radians
 from pathlib import Path
@@ -27,6 +28,7 @@ CONCRETE = 'miltary_wall/concrete_c02'
 ROOF = 'miltary_wall/mroof_m01a'
 RUST = 'metal_misc/metal_m06'
 IRON = 'metal_misc/metal_m04dg'
+WIRE = 'ty_switch/wire'          # the contact wires: nobody walks along them, one goes through
 STEEL = 'metal_misc/ametal_m02'
 WOOD = 'wood/wood_m06a'
 DARK = 'metal_misc/diamond_m03'
@@ -136,6 +138,21 @@ textures/ty_switch/track_steel_solid
     surfaceparm nodraw
     surfaceparm nomarks
     surfaceparm metalsteps
+}
+
+textures/ty_switch/wire
+{
+    qer_editorimage textures/metal_misc/metal_m04dg.jpg
+    surfaceparm nonsolid
+    surfaceparm metalsteps
+    {
+        map $lightmap
+        rgbGen identity
+    }
+    {
+        map textures/metal_misc/metal_m04dg.jpg
+        blendFunc filter
+    }
 }
 
 textures/ty_switch/track_gold_solid
@@ -596,7 +613,7 @@ defend = 'Hold the switch, then defend the blocker carriage west of the depot un
 # The map's own name never changes, so `/callvote map trainyard` and players' configs go on working. The version is
 # only in the package's name: of several packages the game takes the alphabetically last. So a1 < b1 < b9 < final, but
 # b10 would come before b9, and a bare trainyard.pk3 before them all.
-VERSION = 'b2'
+VERSION = 'b3'
 stage = SimpleNamespace(name='trainyard', version=VERSION, title='Trainyard - Blocker Carriage',
     bounds=(-7500,-6300,3300,4200), timelimit=12, axis_respawn=30, allied_respawn=20,
     texts=Texts(briefing=attack, allied_win='The blocker carriage is destroyed.',
@@ -853,15 +870,15 @@ class Yard:
         self.panel(x-.85,v+1.5,x+.85,v+3.2,z+40,z+45,'+z','ty_switch/hatch',(256,256))
 
     def pools(self):
-        # Submerge the bottom faces so the player samples water at foot height.
-        for x,v,z,w,l in [(332,1088,-94,8,11),(336,1020,-105,6,9),
-                          (338,1133,-26,5,8),(331,1068,-78,5,6),(344,997,-81,4,6)]:
-            p = [(x+w*cos(i*tau/12),v+l*sin(i*tau/12)) for i in range(12)]
-            # A fan permits a ragged outline without non-convex brushes.
-            edge = [xy(x+(a-x)*(.93+.19*sin(i*2.35+v)), b+.65*cos(3*i+x))
-                    for i,(a,b) in enumerate(p)]
+        # Only where the bed holds water: the rims of the ovals that lay here stood up to 16 units in the air.
+        from layouts.shapes import puddle
+        for u,v,w,l in [(332,1088,9,9),(343.5,1016,6,9),(328,1071,9,9)]:
+            z,rim = puddle(ground_at,u,v,w,l)
+            # A fan permits a ragged outline without non-convex brushes. Its bottom lies in the ground.
+            mid = xy(sum(p[0] for p in rim)/len(rim),sum(p[1] for p in rim)/len(rim))
+            edge = [xy(*p) for p in rim]
             for a,b in zip(edge,edge[1:]+edge[:1]):
-                self.brushes.append(column([xy(x,v),a,b],z-40,z,'ty_switch/pool',
+                self.brushes.append(column([mid,a,b],z-40,z,'ty_switch/pool',
                                            'common/nodrawwater','common/nodrawwater',detail=True))
 
     def shell(self):
@@ -1036,7 +1053,7 @@ class Yard:
                 B(x-.35,y,x+1.35,y+.3,178,388,CONCRETE)
                 B(x-.42,y-.08,x+1.42,y+.38,193,201,GOLD)
         for v in (1016,1021,1026):
-            B(253,v,396,v+.1,396,398,IRON)
+            B(253,v,396,v+.1,396,398,WIRE)
         for x in (280,303,354,371):
             for v in (1009.64,1028.32 if 295 < x < 376 else 1030):
                 start = 319 if v < 1010 and x in (303,354) else 307 if v==1028.32 else 227
@@ -1458,7 +1475,10 @@ class Yard:
             bar(a-.085,a+.085,.23,.49,0,round(195+.78*(275**2-(30*a)**2)**.5),IRON)
         for z,r in [(121,9.17),(212,9.13),(311,7.53)]:
             bar(-r,r,.49,.79,z,z+10,BEAM)
-        bar(-9.17,9.17,.15,.79,0,415,'common/clip')
+        # Flush with the stones and far above them: they were a way up and out of the map. Added with the roof clips,
+        # for those are not lowered.
+        y,Y = sorted([v+front*.01,v+front*1.42])
+        self.arch_clips.append((u-10.4,y,u+10.4,Y,0,560,'common/clip'))
 
     def warehouses(self):
         B = self.box
@@ -1966,7 +1986,8 @@ class Yard:
     def game(self):
         e = self.entities
         eye, aim = CAMERAS[0]
-        view = origin(*eye)
+        # Free spectators start here and bump into clips: clear of the roof clip under it (tools/probe/starts.py).
+        view = origin(*eye[:2],eye[2]+60)
         e.append(Entity('script_multiplayer', dict(scriptname='game_manager', origin=view)))
         for flag in '012':
             e.append(Entity('info_player_intermission', dict(origin=view, target='limbo_0', spawnflags=flag)))
@@ -2027,12 +2048,32 @@ class Yard:
                 for v in (1007.85,1010):
                     self.box(x+.2,v,x+1.8,v+.15,z,z+7,STEEL)
         self.box(378,1009,386,1009.4,178,178.25,GOLD)
-        self.box(373,1009,376,1011.4,178,271,IRON)
         self.box(373,1009,376,1011.5,178,480,'common/clip')
+        # The gate's control, as the Side Gate's generator: whole while the gate is up, burnt out otherwise. Both stay
+        # inside the clip above, so players meet the same shape.
+        n = len(self.brushes)
+        self.box(373,1009,376,1011.4,178,271,IRON)
         for z in (187,262):
             self.box(373,1011.4,376,1011.5,z,z+6,GOLD)
         self.panel(373.25,1011.4,375.75,1011.5,196,243,'-y','props/controlpanel_c02',(128,64))
         self.panel(373.7,1011.4,375.3,1011.5,248,257,'-y',GREEN,(32,32))
+        control = self.brushes[n:]
+        del self.brushes[n:]
+        self.box(373,1009,376,1010.3,178,271,DARK)
+        for x in (373,375.75):
+            self.box(x,1010.3,x+.25,1011.4,178,271,IRON)
+        self.box(373.25,1010.3,375.75,1011.4,178,196,IRON)
+        self.box(373.25,1010.9,375.75,1011.4,257,271,IRON)
+        self.box(373,1011.4,376,1011.5,187,193,GOLD)
+        self.box(373.7,1011.4,375.3,1011.5,260,267,DARK)
+        self.panel(373.25,1010.3,375.75,1010.4,196,257,'-y','ty_switch/panel_burnt',(256,128))
+        # Its front plate, fallen in, and what dropped out of it.
+        y = lambda v: xy(0,v)[1]
+        self.brushes.append(extrude([(y(1011.35),196),(y(1010.55),229),(y(1010.45),227),(y(1011.2),196)],'x',
+                                    xy(374.1,0)[0],xy(375.6,0)[0],IRON,detail=True))
+        self.box(373.4,1010.6,373.85,1011.1,196,203,DARK)
+        wreck = self.brushes[n:]
+        del self.brushes[n:]
         # The board is attached to the control cabinet, clear of the engineer's feet.
         self.box(373,1009,376,1011.4,271,316,IRON)
         self.box(371.5,1009,373,1009.4,178,307,BRICK)
@@ -2041,24 +2082,36 @@ class Yard:
         self.fixture(374.5,1011.83,327,165)
         for u in (373.78,375.02):
             self.box(u,1010.76,u+.2,1011.4,316,323,BEAM)
-        e.append(Entity('trigger_objective_info',dict(scriptname='east_build',target='east_gate',
-                        track='the East Gate',shortname='East Gate',spawnflags='2'),
+        # Both generators fall to every explosive, but the engine's class for that (1) gives them no marker once they
+        # are built and lets no dynamite be set on them. They stay class 2 and only show class 1's icon, the grenade.
+        e.append(Entity('trigger_objective_info',dict(scriptname='east_build',target='east_control',
+                        track='the East Gate',shortname='East Gate',spawnflags='2',customaxisimage=logic.GRENADE_ICONS['axis']),
                         [solid(372.8,1011.5,376.2,1013.85,178,278,'common/trigger')]))
-        panels = [solid(378,1009,386,1010,176,304,STEEL)]
-        panels.extend(solid(378,1008.9,386,1010.1,z,z+7,IRON) for z in range(182,304,28))
+        gate = [solid(378,1009,386,1010,176,304,STEEL)]
+        gate.extend(solid(378,1008.9,386,1010.1,z,z+7,IRON) for z in range(182,304,28))
+        x,y = xy(382,1009.5)
+        # Whoever stands on the gate as it comes up is pushed off on the Axis side, before he can look over the walls.
+        e.append(Entity('trigger_multiple',dict(target='east_push',wait='0.3'),[solid(378,1008.9,386,1010.1,300,420,'common/trigger')]))
+        e.append(Entity('target_push',dict(targetname='east_push',speed='260',angle='90',origin=origin(x,y,340))))
+        # It sinks into the deck, which is solid far below. Compiled where it stands shut, for its light.
+        e.append(Entity('script_mover',dict(scriptname='east_gate',targetname='east_gate',spawnflags='2',origin=origin(x,y,176)),gate))
+        for word,z in (('up',176),('down',40)):
+            e.append(Entity('path_corner',dict(targetname=f'east_gate_{word}',origin=origin(x,y,z))))
         # Its generator falls to Axis explosives as the Side Gate's does to Allied ones: a hull round the cabinet
-        # counts 1000 points, and a caulk brush buried under the deck moves the middle of the gate's bounds, which a
-        # blast must see, out in front of the cabinet, so a satchel or dynamite there destroys the gate at once.
-        panels.append(solid(368,1015.9,368.2,1016.1,160,164,'common/caulk'))
+        # counts 1000 points, and a caulk brush buried under the deck moves the middle of the control's bounds, which
+        # a blast must see, out in front of the cabinet, so a satchel or dynamite there destroys it at once.
+        control.append(solid(374.4,1016,374.6,1016.2,160,164,'common/caulk'))
         # 2 solid, 4 explosive damage only, 8 resurrectable, 32 Allied.
         e.append(Entity('script_mover',dict(scriptname='east_hull',targetname='east_hull',
                         spawnflags='46',health='1000',description='East Gate'),
                         [solid(372.97,1009.45,376,1011.53,178,316,'common/caulk')]))
-        e.append(Entity('func_constructible',dict(scriptname='barricade',targetname='east_gate',
-                        spawnflags='8'),panels))
+        e.append(logic.hint_through('east_control',solid(372.94,1009.4,376.03,1011.56,178,272,'common/trigger')))
+        e.append(Entity('func_constructible',dict(scriptname='east_control',targetname='east_control',
+                        spawnflags='8'),control))
+        e.append(Entity('func_static',dict(scriptname='east_wreck',targetname='east_wreck'),wreck))
         icon = logic.DYNAMITE_ICON
         e.append(Entity('trigger_objective_info', dict(scriptname='plant', target='switchbox', track='the Track Switch',
-                        shortname='Switch', spawnflags='17', customalliesimage=icon, customaxisimage=icon),
+                        shortname='Switch', spawnflags='17', customalliesimage=icon, customaxisimage=logic.DEFEND_ICONS['switch']),
                         [solid(329.25, 1011.2, 336.85, 1013.6, 176, 305, 'common/trigger')]))
         # A solid mass behind the backyard goes.
         self.drop(lambda u0,v0,u1,v1,z0,z1,n: n(u0,245) and n(v0,1060) and n(u1,279) and n(v1,1093))
@@ -2096,15 +2149,34 @@ class Yard:
         level = lambda x, y: 219
         self.entities += logic.start_block('allies','allies_next',ALLIED_STARTS[1],180,180,8,4,56,75,level)
         self.entities += logic.start_block('axis','axis_next',(-5526,-591),90,70,8,4,64,72,level)
-        self.entities.append(logic.start_marker('West Freight',(-5526,-591,227),'axis_west','axis'))
+        self.entities.append(logic.start_marker('Freight',(-5526,-591,227),'axis_west','axis'))
         icon = logic.DYNAMITE_ICON
+        # Every objective is on from the start, and on the map. A server that forces every stage switches the
+        # carriage's zone off until the second, and its sign with it: `car_mark` stands in. The generator's stays
+        # while it runs, in the very place of the engine's own, which only the Allies see.
+        for name,(u,v,z),long,short,flags,pics in (
+                ('car_mark',(189.81+CAR_SHIFT,1021,273),'the Blocker Carriage','Carriage',19,
+                 dict(customalliesimage=icon,customaxisimage=logic.DEFEND_ICONS['carriage'])),
+                ('generator_mark',(211.9,979.8,YARD+24),'the Generator','Generator',3,
+                 dict(customalliesimage=logic.GRENADE_ICONS['allies'],customaxisimage=logic.DEFEND_ICONS['generator']))):
+            x,y = map(round,xy(u,v))
+            self.entities.extend([
+                Entity('misc_commandmap_marker',dict(targetname=name,scriptname=name,origin=origin(x,y,z))),
+                # Its zone hangs in the sky: nobody touches it.
+                Entity('trigger_objective_info',dict(targetname=name+'_toi',target=name,track=long,shortname=short,spawnflags=str(flags),**pics),
+                       [Box((x-8,y-8,700),(x+8,y+8,716),dict.fromkeys(FACE_NAMES,'common/trigger'),detail=True)])])
         self.entities.extend([
             Entity('func_explosive',dict(scriptname='coupler',targetname='coupler',type='metal',mass='650'),
                    [solid(189.74+CAR_SHIFT,1019.6,189.88+CAR_SHIFT,1022.4,233,314,STEEL)]),
             Entity('trigger_objective_info',dict(scriptname='charge',targetname='car_zone',target='coupler',
                    track='the Blocker Carriage',shortname='Carriage',spawnflags='17',
-                   customalliesimage=icon,customaxisimage=icon),
+                   customalliesimage=icon,customaxisimage=logic.DEFEND_ICONS['carriage']),
                    [solid(189.9+CAR_SHIFT,1019,200.2+CAR_SHIFT,1023,230,340,'common/trigger')])])
+        # The dynamite sign wherever one can plant inside: over the floor and both ends.
+        for q in ((189.9,1018.6,200.2,1023.4,FLOOR,FLOOR+2),(190.09,1019,190.15,1023,FLOOR+2,340),(199.95,1019,200.01,1023,FLOOR+2,340)):
+            sign = logic.hint_through('coupler',solid(q[0]+CAR_SHIFT,q[1],q[2]+CAR_SHIFT,*q[3:],'common/trigger'))
+            sign.keys['targetname'] = 'car_hint'
+            self.entities.append(sign)
         self.rework()
         self.underpass()
         self.hall_lofts()
@@ -2121,7 +2193,7 @@ class Yard:
         # MG.
         self.entities = [e for e in self.entities
                          if not (e.classname == 'misc_model' and 'mg42' in e.keys.get('model',''))]
-        self.broken_mg(280,1034,200,15)
+        self.broken_mg('mg_house',280,1034,200,15)
         self.chimneys()
 
     # Clip tops lowered to what players can reach, per stage; {} builds
@@ -2157,6 +2229,8 @@ class Yard:
 
     # The layout's own shaders and painted boards, added by tools/trainyard.py.
     extra_shaders = SHADERS
+
+    arch_clips = ()
 
     # A dimmer, paler moon in place of the low bright sun.
     sun = 'q3map_sun 0.55 0.66 1 60 163 36'
@@ -2540,7 +2614,7 @@ class Yard:
         B(179.8,1051,227.7,1065.2,TOP,TOP+10,CONCRETE)
         self.blast_hole(226.5,227.5,*HOLE)
         # A broken MG on a post looks out of the hole: decoration only.
-        self.broken_mg(226.0,1057.4,182,0,178)
+        self.broken_mg('mg_room',226.0,1057.4,182,0,178)
         for u,v in ((200,1055),(200,1061),(208,1058),(216,1055),(216,1061),(223,1058)):
             self.fixture(u,v,CEIL,240)
         # Stores fill the room but leave a clear run from the hall door to
@@ -3468,8 +3542,7 @@ class Yard:
             for n in (-1.52,1.52):
                 B(a,v+n-.12,c,v+n+.12,181,187,TRACK_STEEL)
             # The wire starts at the west gantry's insulators.
-            B(151.2,v,253,v+.08,396,398,IRON)
-            B(151,v-.1,253,v+.18,398,498,'common/clip')
+            B(151.2,v,253,v+.08,396,398,WIRE)
         # Switch rails converge into the underpass.
         for side in (-1,1):
             for n in (-1.52,1.52):
@@ -3623,12 +3696,14 @@ class Yard:
         x,y = xy(222.5,976.5)
         self.entities.extend([
             Entity('trigger_objective_info',dict(scriptname='generator_zone',targetname='repair_zone',
-                   target='generator',track='the Generator',shortname='Generator',spawnflags='1'),
+                   target='generator',track='the Generator',shortname='Generator',spawnflags='1',
+                   customalliesimage=logic.GRENADE_ICONS['allies']),
                    # Back to the wall and over the top, so dynamite set on or behind the unit counts.
                    [solid(208.4,976.6,215.4,983,YARD,YARD+130,'common/trigger')]),
             Entity('func_constructible',dict(scriptname='generator',targetname='generator',spawnflags='5'),unit),
             Entity('func_static',dict(scriptname='generator_wreck',targetname='generator_wreck'),wreck),
             # 2 solid, 4 explosive damage only, 8 resurrectable, 64 Axis.
+            logic.hint_through('generator',solid(214.81+G,980.88,218.19+G,982.97,YARD+2,YARD+59,'common/trigger')),
             Entity('script_mover',dict(scriptname='generator_hull',targetname='generator_hull',
                    spawnflags='78',health='1000',description='Generator'),hull),
             Entity('script_mover',dict(scriptname='side_gate',targetname='side_gate',spawnflags='2',
@@ -3752,20 +3827,24 @@ class Yard:
         for k in range(8):
             self.poly([pts(r,k),pts(r,k+1),pts(inner,k+1),pts(inner,k)],z,z+h,'ty_switch/culvert')
 
-    def broken_mg(self, u, v, z, yaw, floor=None):
+    def broken_mg(self, name, u, v, z, yaw, floor=None):
         """A broken, smoking MG 42 that never works, like Radar's after it is
         shot up: no misc_mg42, so nobody can mount, repair or
         get a hint on it. The gun model held on its broken frame (the client
         shows frame start+1) 24 above where a misc_mg42 origin would be, and
         a thin white smoke; proved against a real broken one in
-        tools/mgtest.py. With a floor, a post and plate carry it."""
+        tools/mgtest.py. With a floor, a post and plate carry it. A server's
+        script may put a real one in its place (logic.GUNS)."""
         x,y = xy(u,v)
-        self.entities.append(Entity('misc_gamemodel',dict(model='models/multiplayer/mg42/mg42.md3',
+        self.entities.append(Entity('misc_gamemodel',dict(targetname=name+'_model',model='models/multiplayer/mg42/mg42.md3',
             origin=origin(x,y,z+24),angles=f'0 {yaw} 0',spawnflags='2',frames='1',start='1',fps='1')))
         # White puffs drift sideways by up to their start size each second and rise at `wait`; small puffs read as a
         # still column, so these are closer to Radar's EF_SMOKING puffs.
-        self.entities.append(Entity('target_smoke',dict(origin=origin(x,y,z+30),spawnflags='6',delay='90',
+        self.entities.append(Entity('target_smoke',dict(targetname=name+'_smoke',origin=origin(x,y,z+30),spawnflags='6',delay='90',
             time='1900',duration='800',start_size='16',end_size='38',wait='26')))
+        X,Y = round(x),round(y)
+        self.entities.extend(logic.gun_entities(name,x,y,z,yaw,
+            Box((X-2,Y-2,z+52),(X+2,Y+2,z+56),dict.fromkeys(FACE_NAMES,'common/nodraw'))))
         if floor is not None:
             self.box(u-.1,v-.1,u+.1,v+.1,floor,z+4,IRON)
             self.box(u-.3,v-.3,u+.3,v+.3,z+4,z+6,STEEL)
@@ -4597,6 +4676,12 @@ class Yard:
                 self.entities.append(Entity('trigger_ammo',dict(target=name,ammototal='20',ammorate='1'),trig))
             self.entities.append(Entity('misc_cabinet_'+kind,dict(targetname=name,angle='0',
                                         origin=origin(*xy(185,v),LOW))))
+        # Their sign on the command map, as the stock maps have it: 35 is both teams and the cabinets' filter.
+        self.entities += [
+            Entity('misc_commandmap_marker',dict(targetname='underpass_mark',origin=origin(*xy(185.5,1011.3),LOW+56))),
+            Entity('trigger_objective_info',dict(target='underpass_mark',track='the Health and Ammo Cabinets',
+                   shortname='Health and Ammo Cabinets',spawnflags='35',customimage='gfx/limbo/cm_healthammo'),
+                   [solid(184.5,1009.5,187.5,1013.1,LOW+2,LOW+98,'common/trigger')])]
         self.panel(184.3,1009.6,184.42,1013,LOW+96,LOW+147,'+x','ty_switch/supplies',(512,256))
         self.fixture(186.3,1011.3,CL,200)
         # Kept to the walls, so the room stays open for fighting: two pipes along the ceiling on hangers, fed by
@@ -4870,10 +4955,59 @@ class Yard:
         print('uneven grass:', len(made), 'triangles on', len(levels), 'levels')
         self.entities.append(Entity('func_group', dict(_shadeangle='70'), made))
 
+    def cut_clips(self, cut):
+        """The older clips that stood up to the sky over the roofs, cut down to what a boost needs, or gone where nobody gets
+. `cut` has each one's box, rounded, and its new top."""
+        cut, used, rest = {tuple(map(float,k.split(','))): v for k,v in cut.items()}, set(), []
+        for b in self.brushes:
+            faces = [f for f in b.lines() if f.startswith('(')] if isinstance(b,(Box,Brush)) else []
+            if faces and all(' common/clip ' in f for f in faces):
+                e = box_of(b)
+                key = next((k for k in cut if max(abs(v-w) for v,w in zip(k,e)) < 1.1),None) if e else None
+                if key:
+                    used.add(key)
+                    if cut[key] is None: continue
+                    b = replace(b,maxs=(*b.maxs[:2],cut[key])) if isinstance(b,Box) else lowered(b,cut[key])
+            rest.append(b)
+        self.brushes = rest
+        if len(used) < len(cut): print(f'cut_clips: {len(cut)-len(used)} of {len(cut)} clips not found, first {sorted(set(cut)-used)[:3]}')
+
+    def roof_clips(self):
+        """Slopes on the ledges and low lips on the roofs, for players only, where a jump or a boost
+        led out of the map or past a stage. They come from
+        tools/roofclips.py, which looks for every such way in a build."""
+        path = Path(__file__).with_name(self.stage.name+'_roofclips.json')
+        found = json.loads(path.read_text()) if path.exists() else dict(pieces=[],cut={})
+        self.cut_clips(found['cut'])
+        for q in found['pieces']:
+            self.brushes.append(Brush([(*map(tuple,f),'common/clip') for f in q['faces']],
+                                      tuple(q['inside']),detail=True))
+        for q in self.arch_clips:
+            self.box(*q)
+        for x,y,z,X,Y,Z in OVER_GATES:
+            self.brushes.append(Box((x,y,z),(X,Y,Z),{f:'common/clip' for f in FACE_NAMES},detail=True))
+
+    def lift_clips(self):
+        """The high player clips become entities. A free spectator bumps into the world's clips and not into an
+        entity's, so they fly over and through every roof while players stay off it.
+        One entity for each square of 2560 units, so a client only has the near ones."""
+        cells, rest = {}, []
+        for b in self.brushes:
+            faces = [f for f in b.lines() if f.startswith('(')] if isinstance(b,(Box,Brush)) else []
+            points = [tuple(map(float,q)) for f in faces for q in re.findall(r'\( (\S+) (\S+) (\S+) \)',f)]
+            if faces and all(' common/clip ' in f for f in faces) and max(q[2] for q in points) > 330:
+                x,y = np.mean(points,0)[:2]
+                cells.setdefault((int(x//2560),int(y//2560)),[]).append(b)
+            else:
+                rest.append(b)
+        self.brushes = rest
+        self.entities += [Entity('func_static',{},bs) for _,bs in sorted(cells.items())]
+
     def build(self):
         stage = self.stage
         ground, self.index = mesh(stage.name)
         self.entities.append(ground)
+        self.arch_clips = []
         self.shell()
         self.rails()
         self.rooms()
@@ -4889,10 +5023,46 @@ class Yard:
         runaway.Event(self).build()
         self.track_solid()
         self.uneven()
+        self.roof_clips()
+        self.lift_clips()
         keys = dict(message=stage.title, ambient='16', _mingridlight='28', gridsize='128 128 128', **commandmap.mapcoords(stage))
         number_spawns(self.entities)
         return [Entity('worldspawn', keys, self.brushes), *self.entities]
 
+
+# Low walls beside a shut gate that a boosted player got over, into the next stage: x, y, z twice.
+def planes_of(b):
+    """Each face of a brush: outward normal, distance, its line in the map file."""
+    out = []
+    for f in b.lines():
+        if not f.startswith('('): continue
+        p = np.array([list(map(float,q)) for q in re.findall(r'\( (\S+) (\S+) (\S+) \)',f)[:3]])
+        n = np.cross(p[2]-p[0],p[1]-p[0]); n = n/np.linalg.norm(n)
+        out.append((n,float(n@p[0])))
+    return out
+
+
+def box_of(b):
+    if isinstance(b,Box): return (*b.mins,*b.maxs)
+    P = planes_of(b); N = np.array([n for n,_ in P]); D = np.array([d for _,d in P]); c = []
+    for i in range(len(P)):
+        for j in range(i):
+            for k in range(j):
+                m = N[[i,j,k]]
+                if abs(np.linalg.det(m)) > 1e-4:
+                    x = np.linalg.solve(m,D[[i,j,k]])
+                    if (N@x <= D+.1).all(): c.append(x)
+    return (*np.min(c,0),*np.max(c,0)) if len(c) > 3 else None
+
+
+def lowered(b, top):
+    """A brush cut off at `top`: another plane, and its inside point below it."""
+    lo = box_of(b)[2]; x,y,z = b.inside
+    q = ((x,y,top),(x+64,y,top),(x,y+64,top))
+    return replace(b,planes=[*b.planes,(*q,'common/clip')],inside=(x,y,min(z,(lo+top)/2)))
+
+
+OVER_GATES = ((-1935,-390,348,-1868,-360,500), (-2220,1170,344,-2190,1230,500))
 
 # What `setspawnpt` calls 1, 2, 3... The engine counts both teams' starts in one row, in the map's order. So each
 # number here is what the player types, what `listspawnpt` and the menu show, and what the fireteam list shows. First
@@ -4903,6 +5073,8 @@ STARTS = ('axis_west', 'axis_south', 'allies_south', 'allies_post', 'axis_base')
 # The middle of the Allies' own start in each stage. Their one marker, and with it the flag on the map, goes from one
 # to the next: it stood at the last one all round.
 ALLIED_STARTS = ((-606, -3450, 120), (-1509, -37, 227), (-7088, -2517, -35))
+# And what it is called there: the place's name as players see it on the map.
+ALLIED_NAMES = ('South Basin', 'Rail Bridge', 'Crash Site')
 
 
 def number_spawns(entities):
@@ -4917,12 +5089,18 @@ def number_spawns(entities):
 # The options stand together in game_manager's spawn event, one line each, to be commented in or out as in etl_base.
 OPTIONS = [
     'globalaccum 1 set 0',
+    f'globalaccum {logic.FORCED} set 0',
     '',
     '//====OPTIONAL SETTINGS===============================================',
     '// Put // before a line to switch it off, take it away to switch it on.',
     '//',
     'globalaccum 1 set 1\t\t\t// Last stage. Default on. Off: the round ends when the carriage is destroyed, with no runaway train',
+    f'// globalaccum {logic.FORCED} set 1\t\t\t// Every stage has to be completed, in order. Default off: all objectives are open from the start, and the last one ends the round',
     '// setstate track_solid invisible\t// Flat tracks: rails and sleepers no longer stop or lift players. Default off',
+    '//',
+    '// Machine guns. 0 = broken decoration (default), 1 = broken, an engineer of either team can repair it, 2 = works from the start',
+    *(f'globalaccum {n} set 0\t\t\t// {where}' for n, where in logic.GUNS.values()),
+    '//',
     '// Further down, each marked OPTIONAL SETTING:',
     '//   beacon           how much of an engineer\'s charge the radio beacon takes. Default 1.5 bars',
     '//   generator_hull   damage to destroy the Side Gate\'s generator. Default 1000',
@@ -4945,61 +5123,82 @@ def hull_health(what, whose):
 
 
 def transition(start):
-    start[2] = 'wm_number_of_objectives 4'
     # The Axis have all three starts from the beginning, but not in the first moment: the game puts everyone
     # down before `setautospawn` has run, and would choose the start nearest to the first in the row.
     start += ['alertentity axis_next', 'alertentity axis_last']
     start += OPTIONS
-    start += ['accum 0 set 0', *logic._status(3,0,0),*logic._status(4,0,0),'setstate car_zone invisible','setstate repair_zone invisible']
-    advance = ['accum 0 abort_if_not_equal 0','accum 0 set 1',*logic._status(1,1,2),
-               'trigger works_entry open','trigger wash_entry open',
-               'setstate switch_zone invisible','setstate repair_zone default','setstate car_zone default',*logic._main_objective(3)]
+    # What the switch's end changes. Every objective is on from the first minute: the gates keep the order. Who flies
+    # to the carriage in practice and destroys it first passes the switch's stage with it. No waits in here: the event
+    # that calls it goes on at once.
+    passed = ['accum 0 set 1',*logic._status(1,1,2),'trigger works_entry open','trigger wash_entry open',
+              'setstate switch_zone invisible','setstate car_zone default','setstate car_hint default','setstate car_mark invisible',*logic._main_objective(3)]
     # Each team loses a start with its stage.
-    advance += ['alertentity axis_points','setstate axis_base invisible','alertentity allies_points','alertentity allies_next','trigger allies_south second']
-    advance += ['setautospawn "West Freight" 0',
+    passed += ['alertentity axis_points','setstate axis_base invisible','alertentity allies_points','alertentity allies_next','trigger allies_south second']
+    passed += ['setautospawn "Freight" 0', f'setautospawn "{ALLIED_NAMES[1]}" 1', logic.KEEP_POST]
+    advance = ['accum 0 abort_if_not_equal 0','trigger game_manager passed',
                 'wm_announce "Switch destroyed! Flank gates open. Plant inside the carriage!"',
+                *logic.voices('allies_hq_objective_destroyed', 'axis_hq_objective_destroyed'),
                 # Hidden is not enough: the command map keeps the dynamite icon until the trigger it belongs to is
                 # gone.
                 'wait 200','delete','{','\ttargetname switch_zone','}']
     # The runaway train plays, then `landed` opens the last stage. The clock is one for the whole map, 12 minutes, and
     # no stage changes it.
-    finish = ['accum 0 abort_if_not_equal 1','accum 0 set 2',*logic._status(3,1,2),
+    finish = ['accum 0 abort_if_equal 2','accum 0 trigger_if_equal 0 game_manager skipped','accum 0 abort_if_not_equal 1','accum 0 set 2',*logic._status(3,1,2),
               'globalaccum 1 trigger_if_equal 0 last_stage skip',
               'globalaccum 1 trigger_if_equal 1 last_stage start',
-              'setstate car_zone invisible','wait 200','delete','{','\ttargetname car_zone','}']
+              'setstate car_zone invisible','setstate car_hint invisible','wait 200','delete','{','\ttargetname car_zone','}']
     landed = ['trigger last_stage open']
-    return [('spawn',start),('trigger destroyed',advance),('trigger cleared',finish),('trigger landed',landed)]
+    return [('spawn',start),('trigger passed',passed),('trigger skipped',[f'globalaccum {logic.FORCED} abort_if_equal 1','trigger game_manager passed']),('trigger destroyed',advance),('trigger cleared',finish),('trigger landed',landed)]
 
 
 def switch_script():
     """The switch round, its events handed to transition() for the carriage."""
-    start = ['wm_axis_respawntime 30', 'wm_allied_respawntime 20', 'wm_number_of_objectives 2',
-           'wm_set_round_timelimit 12', 'wm_set_defending_team 0', 'wm_setwinner 0',
-           *logic._status(1, 0, 0), *logic._status(2, 0, 0), *logic._main_objective(1), 'wait 500',
-           'setautospawn "Allied Spawn" 1', 'setautospawn "Gas Works" 0']
-    events = [('dynamited', ['wm_announce "Dynamite planted at the track switch!"']),
-            ('defused', ['wm_announce "Track switch defused!"'])]
+    start = ['// Game rules', 'wm_axis_respawntime 30', 'wm_allied_respawntime 20', 'wm_number_of_objectives 4',
+             'wm_set_round_timelimit 12', '',
+             '// Objectives',
+             '// 1: Track Switch',
+             '// 2: East Gate',
+             '// 3: Blocker Carriage',
+             '// 4: Generator (Side Gate)',
+             '// 5: Radio Beacon (added by last_stage)',
+             *(line for n in range(1, 5) for line in logic._status(n, 0, 0)), '',
+             '// Current main objective for each team (0=Axis, 1=Allies)', *logic._main_objective(1), '',
+             '// Stopwatch mode defending team (0=Axis, 1=Allies)', 'wm_set_defending_team 0', '',
+             '// Winner on expiration of round timer (0=Axis, 1=Allies)', 'wm_setwinner 0', '',
+             '// Stage: 0 Track Switch, 1 Blocker Carriage, 2 Radio Beacon', 'accum 0 set 0', '',
+             'wait 500', '// Spawns', 'setautospawn "Gas Works" 0', f'setautospawn "{ALLIED_NAMES[0]}" 1']
     manager = transition(start)
     return '\n\n'.join([logic._block('game_manager', manager),
                        logic._block('switchbox', [('spawn', ['wait 200', 'constructible_class 3']),
                                                  ('death', ['trigger game_manager destroyed'])]),
                        logic._block('east_build', [('spawn', [])]),
-                       logic._block('barricade', [
+                       # The gate rises when the control is built and sinks when it is destroyed. A round begins with it down.
+                       logic._block('east_gate', [
+                           ('spawn', ['wait 200', 'setposition east_gate_down']),
+                           ('trigger up', [f'playsound {logic.GATE_SOUND}', 'gotomarker east_gate_up 80 wait']),
+                           ('trigger down', [f'playsound {logic.GATE_SOUND}', 'gotomarker east_gate_down 80 wait'])]),
+                       logic._block('east_wreck', [('spawn', [])]),
+                       logic._block('east_control', [
                            ('spawn', ['wait 200', 'constructible_class 2']),
-                           ('built final', [*logic._status(2, 1, 2), 'trigger east_hull up',
-                                            'wm_announce "East gate built!"']),
-                           ('death', ['trigger barricade blown']),
-                           ('trigger blown', [*logic._status(2, 0, 0), 'trigger east_hull down',
-                                              'wm_announce "East gate destroyed!"'])]),
+                           ('buildstart final', ['setstate east_wreck invisible']),
+                           ('decayed final', ['setstate east_wreck default']),
+                           ('built final', [*logic._status(2, 1, 2), 'setstate east_wreck invisible', 'trigger east_gate up',
+                                            'trigger east_hull up', 'wm_announce "East gate built!"',
+                                            *logic.voices('allies_hq_const_completed', 'axis_hq_const_completed')]),
+                           ('death', ['trigger east_control blown']),
+                           ('trigger blown', [*logic._status(2, 0, 0), 'setstate east_wreck default', 'trigger east_gate down',
+                                              'trigger east_hull down', 'wm_announce "East gate destroyed!"',
+                                              *logic.voices('allies_hq_const_destroyed', 'axis_hq_const_destroyed')])]),
                        # 1000 points of Axis explosives on the cabinet destroy
                        # the gate, as the Side Gate's generator (gentest.py).
                        logic._block('east_hull', [
                            ('spawn', ['accum 0 set 0', *hull_health('the East Gate\'s generator', 'Axis'), 'wait 200', 'setdamagable east_hull 0']),
-                           ('death', ['accum 0 abort_if_not_equal 1', 'accum 0 set 0', 'kill east_gate',
-                                      'trigger barricade blown']),
+                           ('death', ['accum 0 abort_if_not_equal 1', 'accum 0 set 0', 'kill east_control',
+                                      'trigger east_control blown']),
                            ('trigger down', ['accum 0 set 0', 'setdamagable east_hull 0']),
                            ('trigger up', ['setdamagable east_hull 1', 'accum 0 set 1', 'alertentity east_hull'])]),
-                       logic._block('plant', events)])+'\n'
+                       # The engine itself says where dynamite is planted and defused, with its picture.
+                       logic._block('plant', [('spawn', [])])])+'\n'
 
 
 def runaway_script():
@@ -5010,9 +5209,39 @@ def runaway_script():
     return runaway.last_blocks
 
 
+# The script's head: what the numbers mean, for whoever edits it.
+HEAD = f'''// ====================================================================
+// Trainyard
+// ====================================================================
+//
+// Global accums
+// 1: last stage                          0 = off, 1 = on
+// 2: MG in the MG House                  0 = decoration, 1 = broken, 2 = works
+// 3: MG in the MG Room                   0 = decoration, 1 = broken, 2 = works
+// 4: MG in the MG Building               0 = decoration, 1 = broken, 2 = works
+// 5: who holds the Command Post          0 = nobody, 1 = Allies, 2 = Axis
+// {logic.FORCED}: every stage has to be completed     0 = no, 1 = yes
+//
+// Spawns
+// Axis:   Gas Works, Freight, Warehouse
+// Allies: {', '.join(ALLIED_NAMES)}, Command Post
+
+'''
+SECTIONS = (('GAME MANAGER: rules, settings and the stages', ('game_manager', 'last_stage', 'allies_south')),
+            ('STAGE 1: Track Switch', ('switchbox', 'works_entry', 'wash_entry')),
+            ('STAGE 1: East Gate', ('east_control', 'east_hull', 'east_gate')),
+            ('STAGE 2: Blocker Carriage', ('coupler',)),
+            ('STAGE 2: Side Gate and its generator', ('generator', 'generator_hull', 'generator_wreck', 'side_gate')),
+            ('STAGE 3: Radio Beacon', ('beacon', 'beacon_zone')),
+            ('COMMAND POST', ('neutral_compost_toi', 'allied_compost_built', 'allied_compost_built_model', 'axis_compost_built', 'axis_compost_built_model')),
+            ('MACHINE GUNS', tuple(f'{gun}_set' for gun in logic.GUNS)))
+
+
 def script():
     from layouts import trainyard_stage3 as last
-    return '\n\n'.join([switch_script(), last.script(),
+    train = runaway_script()
+    moving = [name for name, events in train if any(body for _, body in events)]
+    text = '\n\n'.join([switch_script(), last.script(), *logic.gun_script(),
         *(logic._block(name,[('spawn',[]),('trigger open',[
             f'playsound {logic.GATE_SOUND}',f'gotomarker {name}_open 155 wait',
             f'setstate {name} invisible'])]) for name in ('works_entry','wash_entry')),
@@ -5029,12 +5258,15 @@ def script():
             # A scripted kill by the hull raises no death event, hence the
             # blown trigger (tools/gentest.py).
             ('death',['trigger generator blown']),
-            ('trigger blown',[*logic._status(4,1,2),'setstate generator_wreck default','trigger side_gate down',
+            ('trigger blown',[*logic._status(4,1,2),'setstate generator_mark invisible','setstate generator_wreck default','trigger side_gate down',
                       'trigger generator_hull down','alertentity generator_hum',
-                      'wm_announce "Generator destroyed! The Side Gate is down!"']),
-            ('built final',[*logic._status(4,0,0),'setstate generator_wreck invisible','trigger side_gate up',
+                      'wm_announce "Generator destroyed! The Side Gate is down!"',
+                      *logic.voices('trainyard_allies_generator_destroyed', 'trainyard_axis_generator_destroyed')]),
+            ('built final',[*logic._status(4,0,0),'setstate generator_wreck invisible','setstate generator_mark default','trigger side_gate up',
                             'trigger generator_hull up','alertentity generator_hum',
-                            'wm_announce "Generator repaired! The Side Gate is up!"'])]),
+                            'wm_announce "Generator repaired! The Side Gate is up!"',
+                            # As on Battery: the Allies are told what to do about it.
+                            *logic.voices('trainyard_allies_generator_destroy', 'trainyard_axis_generator_constructed')])]),
         # 1000 points of Allied explosives on the hull destroy the generator.
         logic._block('generator_hull',[
             ('spawn',['accum 0 set 1',*hull_health('the Side Gate\'s generator','Allies')]),
@@ -5044,6 +5276,6 @@ def script():
             ('trigger up',['setdamagable generator_hull 1','accum 0 set 1','alertentity generator_hull'])]),
         logic._block('coupler',[('spawn',['wait 200','constructible_class 3']),
                                 ('death',['trigger game_manager cleared'])]),
-        logic._block('charge',[('dynamited',['wm_announce "Carriage dynamite armed!"']),
-                               ('defused',['wm_announce "Carriage defused!"'])]),
-        *(logic._block(name,events) for name,events in runaway_script())])+'\n'
+        logic._block('charge',[('spawn',[])]),
+        *(logic._block(name,events,timed=True) for name,events in train)])
+    return HEAD+logic.arrange(text, [*SECTIONS, ('RUNAWAY TRAIN: a timeline, every line in its moment', ('wreck_ramp', *moving))])

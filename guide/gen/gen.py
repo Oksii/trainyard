@@ -72,9 +72,9 @@ CRASHED = ["runaway_block_a", "runaway_block_b", "runaway_barricade", "runaway_p
            "runaway_wall", "runaway_wall2", "carriage", "coupler", "generator_wreck",
            "rail_gate_east", "rail_gate_west", "wash_gate_west"]
 STAGES = {
-    1: dict(hidden=WRECK + ["wreck_ramp", "generator_wreck", "beacon"], see=["barricade"],
+    1: dict(hidden=WRECK + ["wreck_ramp", "generator_wreck", "beacon"], see=["east_gate"],
             cut=345, turn=0, slant=62),
-    2: dict(hidden=WRECK + ["wreck_ramp", "beacon"] + GATES, see=["barricade"],
+    2: dict(hidden=WRECK + ["wreck_ramp", "beacon"] + GATES, see=["east_gate"],
             cut=345, turn=0, slant=62),
     3: dict(hidden=WRECK + GATES + CRASHED, see=["beacon"], cut=215, turn=0, slant=62),
 }
@@ -128,7 +128,7 @@ def place(key, value):
 
 def objectives(stage):
     return {
-        1: [("Track Switch", place("scriptname", "switchbox")), ("East Gate", place("scriptname", "barricade"))],
+        1: [("Track Switch", place("scriptname", "switchbox")), ("East Gate", place("scriptname", "east_gate"))],
         2: [("Blocker Carriage", place("scriptname", "coupler")), ("Generator", place("scriptname", "generator"))],
         3: [("Radio Beacon", place("scriptname", "beacon")),
             ("Command Post", place("scriptname", "allied_compost_built"))],
@@ -141,9 +141,9 @@ PRIMARY = {"Track Switch", "Blocker Carriage", "Radio Beacon"}
 
 # Spawn groups by their targetname.
 SPAWNS = {
-    ("allies", 1): [("Allied Spawn", "allies_points")],
-    ("allies", 2): [("Allied Spawn", "allies_next")],
-    ("allies", 3): [("Allied Spawn", "allies_last"), ("Command Post", "allies_forward")],
+    ("allies", 1): [("South Basin", "allies_points")],
+    ("allies", 2): [("Rail Bridge", "allies_next")],
+    ("allies", 3): [("Crash Site", "allies_last"), ("Command Post", "allies_forward")],
     ("axis", 1): [("Axis Spawn", "axis_points")],
     ("axis", 2): [("Axis Spawn", "axis_next")],
     ("axis", 3): [("Axis Spawn", "axis_last")],
@@ -637,11 +637,11 @@ def write_gif(name, frames, hold_last=2.5):
 
 SCENES = {
     "allies-1": lambda st: scene_routes("allies", 1, "Allies: Track Switch",
-                                        "From the Allied Spawn.", st),
+                                        "From South Basin.", st),
     "allies-2": lambda st: scene_routes("allies", 2, "Allies: Blocker Carriage",
-                                        "From the Allied Spawn on the Rail Bridge, once the flank gates are open.", st),
+                                        "From the Rail Bridge, once the flank gates are open.", st),
     "allies-3": lambda st: scene_routes("allies", 3, "Allies: Radio Beacon",
-                                        "From the Allied Spawn at the crash site, and from the Command Post once built.", st),
+                                        "From the Crash Site, and from the Command Post once built.", st),
     "axis-1": lambda st: scene_routes("axis", 1, "Axis: Track Switch",
                                       "From the Axis Spawn.", st),
     "axis-2": lambda st: scene_routes("axis", 2, "Axis: Blocker Carriage",

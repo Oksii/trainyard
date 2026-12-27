@@ -14,7 +14,7 @@ the track kills whoever stands on it (hurt()).
 
 The last stage hangs on `trigger game_manager landed`.
 """
-from math import atan2, cos, degrees, exp, pi, radians, sin
+from math import atan2, cos, degrees, exp, pi, radians, sin, tau
 
 import numpy as np
 
@@ -118,6 +118,16 @@ def ease(t):
     return t*t*(3-2*t)
 
 
+def tank_points():
+    """Where the tank wagon can touch the ground (tools/trainyard_train.py's model): a barrel, no box."""
+    out = [(x, 57*cos(k*tau/14), 74+57*sin(k*tau/14)) for x in (-200, -145, -5, 5, 145, 200) for k in range(14)]
+    out += [(x, y, z) for x in (-216, 0, 216) for y in (-56, 56) for z in (14, 20)]
+    out += [(x, y, z) for x in (-228, 228) for y in (-42, 42) for z in (0, 16)]
+    out += [(x, y, z) for x in (-22, 22) for y in (-20, 20) for z in (124, 144)]
+    out += [(c+x, y, -24) for c in (-150, 150) for x in (-40, 40) for y in (-46, 46)]
+    return np.array(out, float)
+
+
 class Vehicle:
     """One vehicle: on the rails, over the edge, then sliding to a stop."""
     def __init__(self, name, model, behind, front, back, half, top, edge_speed=None, end=0, side=0, yaw=0, roll=0,
@@ -138,6 +148,11 @@ class Vehicle:
             self.over = T3+(gap/LAST if not self.brake else (LAST-target)/self.brake)
             self.speed = target
             self.fly()
+        # Tested as a box and never tilted to the hill, the tank hung up to 40 units in the air.
+        self.points, self.trim = None, (0, 0)
+        if model == 'tank':
+            self.points = tank_points()
+            self.settle()
 
         self.away = gap/FAST      # when its turn comes to leave the tunnel
 
@@ -189,13 +204,27 @@ class Vehicle:
         self.slide = 2*self.D/v
         self.halt = self.over+self.land+self.slide
 
+    def settle(self):
+        """Roll and pitch it from where it stops until its middle lies no lower either way."""
+        (x, y, _), (p, yaw, r) = self.pose(60)
+        def low(p, r):
+            return -self.clearance((x, y), 0, p, yaw, r, self.points)+(axes(p, yaw, r)[2]*60)[2]
+        a, b = p, r
+        for step in (1, .25):
+            while True:
+                best = min(((a+i*step, b+j*step) for i in (-1, 0, 1) for j in (-1, 0, 1)), key=lambda q: low(*q))
+                if low(*best) >= low(a, b)-1e-6:
+                    break
+                a, b = best
+        self.trim = a-p, b-r
+
     @staticmethod
     def place(h, n):
         return CURVE_X-RADIUS+n, (1020-WALL_V)*30-h
 
-    def clearance(self, at, z, p, y, r):
+    def clearance(self, at, z, p, y, r, points=None):
         x0, y0 = at
-        points = self.corners@axes(p, y, r)
+        points = (self.corners if points is None else points)@axes(p, y, r)
         return min(z+dz-(RAIL-24 if (1020-WALL_V)*30-(y0+dy) < EDGE else ground(x0+dx, y0+dy))
                    for dx, dy, dz in points)
 
@@ -217,12 +246,14 @@ class Vehicle:
         h = self.h1+self.speed*t-self.speed**2*t*t/4/self.D
         q = ease(t/self.slide/.85)
         at = self.place(h, self.side*q)
-        yaw, roll = 270+self.yaw*q, self.roll*ease(t/self.slide/.7)
+        yaw, roll = 270+self.yaw*q, (self.roll+self.trim[1])*ease(t/self.slide/.7)
         a, b = (self.front-60)*.8, (self.back+60)*.8
         fx, fy = cos(radians(yaw)), sin(radians(yaw))
         slope = degrees(atan2(ground(at[0]+fx*b, at[1]+fy*b)-ground(at[0]+fx*a, at[1]+fy*a), a-b))
-        pitch = self.p1+(slope-self.p1)*ease(t/.55)
+        pitch = self.p1+(slope-self.p1)*ease(t/.55)+self.trim[0]*q
         lift = -self.clearance(at, 0, pitch, yaw, roll)
+        if self.points is not None:
+            lift += (-self.clearance(at, 0, pitch, yaw, roll, self.points)-7-lift)*q          # and dug in a little
         return (*at, lift+26*exp(-3*t)*abs(sin(7*t))), (pitch, yaw, roll)
 
 
@@ -457,6 +488,11 @@ class Event:
         """The carriage becomes one switchable model. The blast swaps it for
         its own wreck, five loose pieces, and the train scatters those."""
         S = CAR_SHIFT
+        # The west console's gauges, lamp and posts are part of what the dynamite is for: before, only the black plate
+        # behind them showed the dynamite sign.
+        console = self.take(lambda a, b, c, d, z, h: 189.8+S < a and c < 190.1+S and b > 1019.4 and d < 1022.6 and 240 < z and h < 322)
+        assert len(console) == 4, len(console)
+        next(e for e in self.yard.entities if e.keys.get('scriptname') == 'coupler').brushes.extend(console)
         lo, hi = 186.7+S, 203.3+S
         parts = self.take(lambda a, b, c, d, z, h: a > lo and c < hi and b > 1015 and d < 1027 and z >= 177 and h <= 520
                           and not (z in (178, 181) and h in (181, 187)) and h > 187)

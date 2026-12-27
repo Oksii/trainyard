@@ -3,8 +3,8 @@
     python3 tools/check_trainyard.py reach
 
 Modes: reach, gate, side, slide, round, defuse, spawns, early, axis, timeout,
-repeat, satchel, nades, east, eastsatchel, boxes, icon, south,
-nades400, east400, nolast, tracks, flat, climb, post, starts1 to starts3, crash1 to crash3, hunk. Up to three game checks can run side by side; repeat
+repeat, beaconfirst, carfirst, forced, satchel, nades, east, eastsatchel, boxes, icon, south,
+nades400, east400, nolast, tracks, flat, climb, post, postaxis, postearly, postlost, starts1 to starts3, crash1 to crash3, hunk. Up to three game checks can run side by side; repeat
 starts a server on a fixed port, so run it alone.
 """
 from math import hypot
@@ -16,7 +16,7 @@ import ingame
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from layouts.trainyard import ALLIED_STARTS, stage
+from layouts.trainyard import ALLIED_NAMES, ALLIED_STARTS, stage
 
 name = stage.name
 root = ROOT/'build'/name
@@ -91,7 +91,7 @@ def check_gate(log):
     4) and no higher: the crate's top is the highest landing."""
     log = re.sub(r'\x1b\[[0-9;]*m', '', log)
     first, shot, second = log.partition('Wrote screenshots/opposite.jpg')
-    start = '(barricade) GScript Event: buildstart final'
+    start = '(east_control) GScript Event: buildstart final'
     jump = re.findall(r'\((-?\d+) (-?\d+) (-?\d+)\) :', first.partition('Wrote screenshots/drums.jpg')[0])
     # Eye heights: drum tops 232+64, the crate's top 252+64.
     if len(jump) != 2 or int(jump[1][2]) not in (296, 316) or int(jump[1][0]) < 2120:
@@ -174,8 +174,8 @@ PICKS = [
     ([(0,3,'axis_points'),(1,11,'axis_next'),(2,26,'axis_last'),(5,32,'axis_points')],[(0,17,'allies_points'),(3,32,'allies_points'),(4,12,'allies_points')]),
     ([(0,32,'axis_next'),(1,5,'axis_next'),(2,19,'axis_last')],[(0,28,'allies_next'),(4,10,'allies_next'),(3,32,'allies_next')]),
     ([(0,1,'axis_last'),(1,17,'axis_last'),(2,32,'axis_last')],[(0,16,'allies_last'),(3,32,'allies_last'),(4,2,'allies_last'),(1,24,'allies_last')])]
-NAMES = {'axis_points':'Gas Works','axis_next':'West Freight','axis_last':'Spawn Warehouse',
-         **dict.fromkeys(('allies_points','allies_next','allies_last'),'Allied Spawn')}
+NAMES = {'axis_points':'Gas Works','axis_next':'Freight','axis_last':'Warehouse',
+         **dict(zip(('allies_points','allies_next','allies_last'),ALLIED_NAMES))}
 
 
 def places():
@@ -215,6 +215,8 @@ wait 60
 HULL = '// Damage it takes to destroy the {0} Gate\'s generator.'
 LINES = {'nades400': (HULL.format('Side'),'health'), 'east400': (HULL.format('East'),'health'),
          'nolast': ('globalaccum 1 set 1\t','// globalaccum 1 set 1\t'),
+         'forced': ('// globalaccum 6 set 1\t','globalaccum 6 set 1\t'),
+         'carfirst': ('globalaccum 1 set 1\t','// globalaccum 1 set 1\t'),
          'flat': ('// setstate track_solid invisible','setstate track_solid invisible')}
 
 
@@ -336,17 +338,22 @@ def verify(mode,log):
         assert eyes[0][1] < -3250 and -5700 < eyes[4][0] < -5300 and eyes[4][1] < -500
         assert at_start(eyes[6],'allies_next') and eyes[7][1] < -3250, eyes
         assert 2070 < eyes[-1][1] < 2310
-        assert 'setstate car_zone invisible' in log.split('setstate car_zone default')[-1]
+        # The restart puts both teams back at their first starts.
+        again = log.rsplit('Setting Allied autospawn to Rail Bridge',1)[1]
+        assert 'Setting Allied autospawn to South Basin' in again and 'Setting Axis autospawn to Gas Works' in again
     if mode=='timeout':
         assert 'Timelimit hit.' in log and 'wm_setwinner 1' not in log
     if mode=='defuse':
-        assert log.count('GScript Action: wm_announce "Carriage dynamite armed!"') == 2
+        assert log.count('Planted at the Blocker Carriage.') == 2
         assert log.index('screenshots/defused.jpg') < log.index('wm_announce "Carriage destroyed!')
-    if mode in ('early','round'):
-        events = ['Dynamite planted at the track switch!', 'Switch destroyed!',
-                  'Carriage dynamite armed!', 'trigger runaway start', 'trigger game_manager landed',
+    if mode in ('early','round','forced'):
+        events = ['Planted at the Track Switch.', 'Switch destroyed!',
+                  'Planted at the Blocker Carriage.', 'trigger runaway start', 'trigger game_manager landed',
                   'The way to the canal is open!', 'Radio beacon built!', 'GScript Action: wm_setwinner 1',
                   'GScript Action: wm_endround']
+        if mode=='early':
+            events = events[2:]
+            assert 'Switch destroyed!' not in log and 'setautospawn Freight 0' in log and f'to {ALLIED_NAMES[2]}' in log
         offsets = [log.index(event) for event in events]
         assert offsets == sorted(offsets)
         assert log.count('GScript Action: wm_setwinner 1') == 1
@@ -373,6 +380,24 @@ def verify(mode,log):
         assert at_start(eyes[-2],'axis_last'), eyes
         # And the Allies west of the wreck.
         assert at_start(eyes[-1],'allies_last'), eyes
+    if mode in ('beaconfirst','carfirst'):
+        # The last stage's objective wins the round in the first; with that stage off, the carriage does.
+        events = ['Radio beacon built!' if mode=='beaconfirst' else 'Carriage destroyed!','GScript Action: wm_setwinner 1','GScript Action: wm_endround']
+        offsets = [log.index(event) for event in events]
+        assert offsets == sorted(offsets) and 'Switch destroyed!' not in log and 'trigger runaway start' not in log
+    if mode=='postaxis':
+        assert 'Axis Command Post constructed' in log
+    if mode=='postearly':
+        # An Allied one gives them its start at once, and still does after the switch.
+        assert 'Allied Command Post constructed' in log
+        assert at_start(eyes[-1],'allies_forward'), eyes
+        assert [e for e in eyes if at_start(e,'allies_forward')] != eyes[-1:], eyes
+        assert re.findall(r'Setting Allied autospawn to (.*)',log)[-1] == 'Command Post'
+    if mode=='postlost':
+        # Blown up in the first stage, it leaves the Allies that stage's start.
+        assert 'Axis team has destroyed the Allied Command Post!' in log
+        after = log[log.index('(allied_compost_built) GScript Action: globalaccum 5 set 0'):]
+        assert f'Setting Allied autospawn to {ALLIED_NAMES[0]}' in after
     if mode=='post':
         # Built by an Allied engineer; who then dies comes back in the passage before it, without choosing it.
         assert start_number('Command Post') == 4
@@ -398,7 +423,7 @@ def verify(mode,log):
         assert not wrong, wrong
         print(count,'picks right')
         # The flag on the command map stands where the client was last told.
-        flag = tuple(map(int,re.findall(r'\d+: \\s\\Allied Spawn\\x\\(-?\d+)\\y\\(-?\d+)',log)[-1]))
+        flag = tuple(map(int,re.findall(r'\d+: \\s\\'+ALLIED_NAMES[int(mode[-1])-1]+r'\\x\\(-?\d+)\\y\\(-?\d+)',log)[-1]))
         print('the Allied flag at',flag)
         assert flag == ALLIED_STARTS[int(mode[-1])-1][:2], flag
     if mode=='nolast':
@@ -409,7 +434,7 @@ def verify(mode,log):
         # Without the last stage nobody builds a command post, and the Axis cannot start at the back.
         assert log.index('Wrote screenshots/post.jpg') < log.index('Wrote screenshots/switch.jpg')
         assert 'compost_built_model underconstruction' not in log and 'Command Post constructed' not in log
-        said, x, y = re.search(r"Spawning at '([^']*)', near the selected 'Spawn Warehouse'[\s\S]*?\((-?\d+) (-?\d+) -?\d+\) :",log).groups()
+        said, x, y = re.search(r"Spawning at '([^']*)', near the selected 'Warehouse'[\s\S]*?\((-?\d+) (-?\d+) -?\d+\) :",log).groups()
         x,y = int(x),int(y)
         near = min((hypot(x-a,y-b),k[0]) for k,(a,b) in places().items() if k[0].startswith('axis'))
         print('Axis setspawnpt 2 without the last stage:',near)
@@ -610,7 +635,15 @@ screenshotJPEG shut
 set cg_draw2d 1
 ''' +CAR+CRASH+BEACON+'screenshotJPEG end\n')
     if mode=='early':
-        run(mode,CAR.replace('JPEG carriage','JPEG premature')+SWITCH+CAR+CRASH+BEACON)
+        # Every objective is on from the start: the carriage before the switch.
+        run(mode,CAR+CRASH+BEACON)
+    if mode=='forced':
+        # A server that wants every stage: nothing can be done before its time, as up to b2.
+        run(mode,CAR.replace('JPEG carriage','JPEG premature')+BEACON.replace('beacon\n','beacon_early\n')+SWITCH+CAR+CRASH+BEACON)
+    if mode=='beaconfirst':
+        run(mode,MAP+BEACON)
+    if mode=='carfirst':
+        run(mode,CAR+'wait 100\n')
     if mode in ('starts1','starts2','starts3'):
         # One stage a run: together they would outlast the round.
         # The wait after a kill has to outlast the Axis' 30 s wave: a frame here is 100 ms of the server's time.
@@ -623,6 +656,23 @@ set cg_draw2d 1
                 for team,picks in zip(('axis','allies'),PICKS[n]))+'god\nconfigstrings\nwait 20\n'
         # The map of each team, for the flags: each stands where its team starts in this stage.
         run(mode,(SWITCH if mode!='starts1' else '')+(CAR+CRASH if mode=='starts3' else '')+picks(int(mode[-1])-1))
+    if mode in ('postaxis','postearly','postlost'):
+        # Either team builds the neutral post from the first minute.
+        build = '''set fixedtime 32
+setviewpos -3739 -1939 -31 22 45 0 1
+wait 60
+weaponbank 5
+wait 40
++attack
+wait 700
+-attack
+screenshotJPEG post_built
+'''
+        back = 'setspawnpt 0\nwait 20\nkill\nwait 10\nset fixedtime 200\nwait 330\nset fixedtime 32\nwait 60\nviewpos\n'
+        axis = 'team s\nwait 20\nteam r 2 0 0\nset fixedtime 200\nwait 300\nset fixedtime 32\ngod\n'
+        run(mode,{'postaxis': MAP+axis+MAP.replace('command','command_axis')+build+MAP.replace('command','command_built'),
+                  'postearly': build+back+'god\n'+SWITCH+back,
+                  'postlost': build+axis+plant(-3739,-1939,'post_mined',-31)+'wait 60\nscreenshotJPEG post_lost\n'}[mode])
     if mode=='post':
         run(mode,SWITCH+CAR+CRASH+f'''setviewpos -3739 -1939 -31 22 45 0 1
 wait 60
@@ -753,7 +803,7 @@ wait 180
             test = """spawn
     {
         wait 4800
-        construct east_gate
+        construct east_control
         trigger game_manager cleared
         wait 200
         trigger game_manager destroyed

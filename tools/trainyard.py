@@ -16,7 +16,7 @@ from ingame import generate_tracemap
 from pathlib import Path
 import build
 from trainyard_cmap import render
-from trainyard_paint import build_gate, departures, foliage, gibhub, stencil, TRACKBEDS, trackbed, turf, verge
+from trainyard_paint import build_gate, defend_icon, departures, foliage, gibhub, icon_shader, panel_burnt, stencil, TRACKBEDS, trackbed, turf, verge
 from trainyard_tug import railgun_tug
 import trainyard_train
 from claude_map import checks, commandmap, depthpass, detailvis, hidden, logic, merge, mines, softcurves
@@ -449,7 +449,7 @@ textures/ty_switch/ballast
 }
 '''
     files = materials(etl/'etmain', home.parent)
-    boards = [('departures', departures), ('build_gate', build_gate)]
+    boards = [('departures', departures), ('build_gate', build_gate), ('panel_burnt', panel_burnt)]
     # Painted windows.
     shader += trainyard_windows.shaders()
     boards += trainyard_windows.boards()
@@ -540,6 +540,11 @@ textures/ty_switch/{path}
         board = f'textures/ty_switch/{nameplate}.jpg'
         files[board] = paint()
         (home.parent/board).write_bytes(files[board])
+    for what, icon in logic.DEFEND_ICONS.items():
+        files[icon+'.tga'] = defend_icon(what)
+        shader += icon_shader(icon)
+    for icon in logic.GRENADE_ICONS.values():              # the stock grenades fill their frame
+        shader += icon_shader(icon,icon.replace('ty_','cm_'),.7)
     for design in ('dive','shoal','north','south'):
         path = f'textures/ty_switch/{design}'
         files[path+'.tga'] = stencil(design)
@@ -566,6 +571,7 @@ textures/ty_switch/{path}
     shader += mines.twins(stock_shaders(etl), GROUND, 'textures/ty_switch/bed_')
     stock = checks.StockAssets(etl/'etmain')
     stock.files.update(files)
+    stock.shaders |= checks.shader_names(shader)            # the map's own icons
     problems = checks.check_assets(entities, script(), stock, checks.shader_names(shader))
     problems += checks.check_script(entities, script())
     if problems:

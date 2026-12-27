@@ -23,14 +23,14 @@ STILL = 40
 
 # team, stage, start, name, the way
 ROUTES = [
-    ("allies", 1, "Allied Spawn", "MG House", "Workshop, Canal Corridor, MG House, MG"),
-    ("allies", 1, "Allied Spawn", "Canal", "South Canal, under the switch, Rail Bridge"),
-    ("allies", 1, "Allied Spawn", "Signal House", "South Canal, Signal House, East Tracks"),
-    ("allies", 2, "Allied Spawn", "Factory", "Backyard, Factory, MG Room"),
-    ("allies", 2, "Allied Spawn", "Train Wash", "Low Road, Substation"),
-    ("allies", 2, "Allied Spawn", "Side Gate", "Low Road, Courtyard, Alley, Arch"),
-    ("allies", 3, "Allied Spawn", "White Building", "Broken Building, Balcony, Warehouse"),
-    ("allies", 3, "Allied Spawn", "Canal Locks", "Canal Locks, Basin, Towpath"),
+    ("allies", 1, "South Basin", "MG House", "Workshop, Canal Corridor, MG House, MG"),
+    ("allies", 1, "South Basin", "Canal", "South Canal, under the switch, Rail Bridge"),
+    ("allies", 1, "South Basin", "Signal House", "South Canal, Signal House, East Tracks"),
+    ("allies", 2, "Rail Bridge", "Factory", "Backyard, Factory, MG Room"),
+    ("allies", 2, "Rail Bridge", "Train Wash", "Low Road, Substation"),
+    ("allies", 2, "Rail Bridge", "Side Gate", "Low Road, Courtyard, Alley, Arch"),
+    ("allies", 3, "Crash Site", "White Building", "Broken Building, Balcony, Warehouse"),
+    ("allies", 3, "Crash Site", "Canal Locks", "Canal Locks, Basin, Towpath"),
     ("allies", 3, "Command Post", "MG Courtyard", "MG Courtyard, Basin, Towpath"),
     ("allies", 3, "Command Post", "Bridge", "MG Building, Bridge Yard, Bridge"),
     ("allies", 3, "Command Post", "Dark Shops", "Dark Shops, Basin, Towpath"),

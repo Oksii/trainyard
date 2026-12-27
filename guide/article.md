@@ -22,7 +22,7 @@ Each stage is named after its primary objective. Those have to be done, in that 
 - **The Generator** holds the Side Gate up. Destroy it and the gate drops, which opens the Rail Works courtyard from the Low Road. Repair it and the gate comes back up.
 - **The Blocker Carriage** goes, and a train runs through on the middle track. It kills whoever it hits.
 - **The Radio Beacon** stands on the helipad. The moment it's built, the Allies win.
-- **The Command Post** Additional spawnpoint for Allies.
+- **The Command Post** Additional spawnpoint for Allies. It can be built in any stage.
 
 ### Explosives can destroy side objectives
 
@@ -82,8 +82,8 @@ Two routes start at the crash site. Three more start at the Command Post, once i
 
 | # | Route | From | Way |
 | --- | --- | --- | --- |
-| 1 | White Building | Allied Spawn | Broken Building, Balcony, Warehouse |
-| 2 | Canal Locks | Allied Spawn | Canal Locks, Basin, Towpath |
+| 1 | White Building | Crash Site | Broken Building, Balcony, Warehouse |
+| 2 | Canal Locks | Crash Site | Canal Locks, Basin, Towpath |
 | 3 | MG Courtyard | Command Post | MG Courtyard, Basin, Towpath |
 | 4 | Bridge | Command Post | MG Building, Bridge Yard, Bridge |
 | 5 | Dark Shops | Command Post | Dark Shops, Basin, Towpath |
@@ -168,7 +168,9 @@ The map script has its settings marked `OPTIONAL SETTING`. To change them, edit 
 | Setting | Block | Default |
 | --- | --- | --- |
 | Radio Beacon stage | `game_manager` | On |
+| Force every stage | `game_manager` | Off |
 | Flat tracks | `game_manager` | Off |
+| Machine guns | `game_manager` | Decoration |
 | Radio Beacon's charge | `beacon` | 1.5 bars |
 | Side Gate generator's health | `generator_hull` | 1,000 |
 | East Gate generator's health | `east_hull` | 1,000 |
@@ -179,10 +181,24 @@ The map script has its settings marked `OPTIONAL SETTING`. To change them, edit 
 globalaccum 1 set 1
 ```
 
+**Force every stage.** All objectives are open from the start, and completing the last one ends the round. Take the `//` away and each stage has to be completed first:
+
+```
+// globalaccum 6 set 1
+```
+
 **Flat tracks.** Take the `//` away and the rails and sleepers no longer stop or lift players:
 
 ```
 // setstate track_solid invisible
+```
+
+**Machine guns.** One line each for the guns in the MG House, the MG Room and the MG Building. `0` is decoration, `1` starts broken until an engineer of either team repairs it, `2` works from the start:
+
+```
+globalaccum 2 set 0
+globalaccum 3 set 0
+globalaccum 4 set 0
 ```
 
 **The Radio Beacon.** `0.5` is half a charge bar, `1` a full one, `2` two:
