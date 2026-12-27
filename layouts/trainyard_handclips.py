@@ -127,6 +127,9 @@ LINES = [
     (-3634, -5000, -3888, -4750, 296, 470),
     (-3480, -4833, -3638, -5000, 296, 470),
     (-3363, -4950, -3480, -4833, 296, 470),
+    # The slate house north of the canal bridge: from the boards on the bridge one stepped on to it, and on to every roof.
+    (-3613, -2833, -3256, -3189, 270, 520),
+    (-3256, -3189, -2853, -2786, 270, 520),
     # The houses round the south basin.
     (-2371, -3358, -2685, -3046, 296, 520),
     (-2681, -3046, -2937, -3302, 296, 520),
@@ -192,7 +195,13 @@ CLEAR = [
     (-4460, -5130, -3350, -4000, 296, 600),
     (-2230, 1195, -2180, 1240, 230, 275),        # a step up to the generators' fence
     (-2386, 1780, -1754, 2110, 300, 425),        # one clip along the eaves instead
+    (-3520, -3190, -2850, -3090, 270, 400),      # low blocks before the slate house's eaves: LINES has them
 ]
+
+# The same along a line at an angle: x, y to X, Y, and how far to either side. The canal bridge's parapet, its boards
+# with the window in them, and the container: people jump out of that window and walk the ledge outside.
+CLEAR_ALONG = [(-3990, -3922, -3350, -3275, 70)]
+CLEAR.append((-3830, -2660, -3760, -2590, 30, 90))      # the hat of the gate's second pier: free, as the first one's is
 
 # Clips the layout sets elsewhere and that are not wanted: lift_clips drops them.
 OLD = [(-3273, -300, 426, -3254, 270, 526),     # on the western signal bridge: a step up to every roof there
@@ -223,6 +232,10 @@ SPOTS = {
     'lamp': ((-5570, -3500, 20, -5460, -3400, 180), True),
     'broken window': ((-5340, -3670, 40, -5150, -3480, 230), True),
     'shed': ((815, -1975, 215, 1180, -1685, 300), True),
+    'bridge window': ((-3650, -3560, 105, -3610, -3510, 125), True),
+    'bridge ledge north': ((-3480, -3375, 105, -3420, -3315, 125), True),
+    'bridge ledge south': ((-3870, -3765, 78, -3810, -3705, 100), True),
+    'gate pier': ((-3813, -2639, 36, -3779, -2605, 40), True),
     'fallen wagons': ((-7260, -2520, 60, -6220, -1610, 330), True),
 }
 
@@ -231,11 +244,19 @@ def box(q):
     return [f(x[k] for face in q['faces'] for x in face) for f in (min, max) for k in range(3)]
 
 
+def along(x, y):
+    from math import hypot
+    for a, b, c, d, w in CLEAR_ALONG:
+        n = hypot(c-a, d-b); s, t = (c-a)/n, (d-b)/n
+        if 0 <= (x-a)*s+(y-b)*t <= n and abs((y-b)*s-(x-a)*t) <= w: return True
+    return False
+
+
 def cleared(q, trees=()):
     """`trees`: where trunks stand; nobody climbs a tree since its limbs are walked through."""
     e = box(q)
     x, y, z = ((e[k]+e[k+3])/2 for k in range(3))
-    return q.get('indoors') or any(abs(x-a) < 80 and abs(y-b) < 80 and e[3]-e[0] < 90 and e[4]-e[1] < 90 for a, b in trees) or any(a <= x <= c and b <= y <= d and lo <= z <= hi for a, b, c, d, lo, hi in CLEAR)
+    return q.get('indoors') or along(x, y) or any(abs(x-a) < 80 and abs(y-b) < 80 and e[3]-e[0] < 90 and e[4]-e[1] < 90 for a, b in trees) or any(a <= x <= c and b <= y <= d and lo <= z <= hi for a, b, c, d, lo, hi in CLEAR)
 
 
 def old(e):

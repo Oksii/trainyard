@@ -615,7 +615,7 @@ defend = 'Hold the switch, then defend the blocker carriage west of the depot un
 # The map's own name never changes, so `/callvote map trainyard` and players' configs go on working. The version is
 # only in the package's name: of several packages the game takes the alphabetically last. So a1 < b1 < b9 < final, but
 # b10 would come before b9, and a bare trainyard.pk3 before them all.
-VERSION = 'b3'
+VERSION = 'b4'
 stage = SimpleNamespace(name='trainyard', version=VERSION, title='Trainyard - Blocker Carriage',
     bounds=(-7500,-6300,3300,4200), timelimit=12, axis_respawn=30, allied_respawn=20,
     texts=Texts(briefing=attack, allied_win='The blocker carriage is destroyed.',
