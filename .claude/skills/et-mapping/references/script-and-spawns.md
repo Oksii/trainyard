@@ -42,6 +42,7 @@ Positions are the user's. The rest is engine behaviour:
 - `logic.start_block()` lays a start out as one block and gives each place its `id`: from 1 in every start, front row first, left to right. 32 places a start.
 - `python3 tools/probe/starts.py PK3` stands a player's box on every place: none stuck, none too close, none high over its ground.
 - A team loses a start with its stage.
+- A pick made in warmup survives the restart, and a restart puts everyone down some 300 ms in. Starts and `setautospawn` have to be on by then: `wait 200`, not the usual `wait 500` (the markers themselves need 100). `kept` and `keptnolast` test it.
 
 ## Stages
 

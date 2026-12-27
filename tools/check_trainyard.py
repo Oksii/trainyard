@@ -4,7 +4,7 @@
 
 Modes: reach, gate, side, slide, round, defuse, spawns, early, axis, timeout,
 repeat, beaconfirst, carfirst, forced, satchel, nades, east, eastsatchel, boxes, icon, south,
-nades400, east400, nolast, tracks, flat, climb, post, postaxis, postearly, postlost, starts1 to starts3, crash1 to crash3, hunk. Up to three game checks can run side by side; repeat
+nades400, east400, nolast, tracks, flat, climb, post, postaxis, postearly, postlost, starts1 to starts3, kept, keptnolast, crash1 to crash3, hunk. Up to three game checks can run side by side; repeat
 starts a server on a fixed port, so run it alone.
 """
 from math import hypot
@@ -216,6 +216,7 @@ HULL = '// Damage it takes to destroy the {0} Gate\'s generator.'
 LINES = {'nades400': (HULL.format('Side'),'health'), 'east400': (HULL.format('East'),'health'),
          'nolast': ('globalaccum 1 set 1\t','// globalaccum 1 set 1\t'),
          'forced': ('// globalaccum 6 set 1\t','globalaccum 6 set 1\t'),
+         'keptnolast': ('globalaccum 1 set 1\t','// globalaccum 1 set 1\t'),
          'carfirst': ('globalaccum 1 set 1\t','// globalaccum 1 set 1\t'),
          'flat': ('// setstate track_solid invisible','setstate track_solid invisible')}
 
@@ -426,8 +427,16 @@ def verify(mode,log):
         flag = tuple(map(int,re.findall(r'\d+: \\s\\'+ALLIED_NAMES[int(mode[-1])-1]+r'\\x\\(-?\d+)\\y\\(-?\d+)',log)[-1]))
         print('the Allied flag at',flag)
         assert flag == ALLIED_STARTS[int(mode[-1])-1][:2], flag
+    if mode in ('kept','keptnolast'):
+        # A start picked in warmup holds as the round begins: a restart puts everyone down at once.
+        got = [min((hypot(x-a,y-b),k[0]) for k,(a,b) in places().items() if k[0].startswith('axis')) for x,y,_ in eyes[1:]]
+        print('picked 1, 1 restarted, 2, 2 restarted, 0 restarted:',got)
+        # Without the last stage there is no Warehouse: 2 gives whichever of the other two is nearer.
+        last = 'axis_last' if mode=='kept' else got[2][1]
+        assert mode=='kept' or last in ('axis_points','axis_next'), got
+        assert [k for _,k in got] == ['axis_next','axis_next',last,last,'axis_points'] and max(got)[0] < 45, got
     if mode=='nolast':
-        assert log.rsplit('GScript Action: wm_setwinner 0',1)[1].count('GScript Action: alertentity axis_last') == 2
+        assert log.rsplit('GScript Action: wm_setwinner 0',1)[1].count('GScript Action: alertentity axis_last') == 0
         assert 'trigger runaway start' not in log and 'trigger game_manager landed' not in log
         ends = [log.index(e) for e in ('Carriage destroyed!','GScript Action: wm_setwinner 1','GScript Action: wm_endround')]
         assert ends == sorted(ends)
@@ -656,6 +665,10 @@ set cg_draw2d 1
                 for team,picks in zip(('axis','allies'),PICKS[n]))+'god\nconfigstrings\nwait 20\n'
         # The map of each team, for the flags: each stands where its team starts in this stage.
         run(mode,(SWITCH if mode!='starts1' else '')+(CAR+CRASH if mode=='starts3' else '')+picks(int(mode[-1])-1))
+    if mode in ('kept','keptnolast'):
+        respawn = 'kill\nwait 10\nset fixedtime 200\nwait 340\nset fixedtime 32\nwait 60\nviewpos\n'
+        again = 'map_restart 0\nwait 220\nviewpos\n'
+        run(mode,'team s\nwait 20\nteam r 2 0 0\nwait 60\n'+''.join(f'setspawnpt {n}\nwait 20\n{respawn}{again}' for n in (1,2))+'setspawnpt 0\nwait 20\n'+again)
     if mode in ('postaxis','postearly','postlost'):
         # Either team builds the neutral post from the first minute.
         build = '''set fixedtime 32

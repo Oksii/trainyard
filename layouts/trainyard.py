@@ -5130,10 +5130,11 @@ def hull_health(what, whose):
 
 
 def transition(start):
-    # The Axis have all three starts from the beginning, but not in the first moment: the game puts everyone
-    # down before `setautospawn` has run, and would choose the start nearest to the first in the row.
-    start += ['alertentity axis_next', 'alertentity axis_last']
+    # The Axis have all three starts from the beginning. This has to run before a restart puts everyone down, 300 ms
+    # in: later, who picked Freight or Warehouse in warmup began at Gas Works all the same.
+    start += ['alertentity axis_next']
     start += OPTIONS
+    start += ['// The Axis have Warehouse only with the last stage', 'globalaccum 1 trigger_if_equal 1 beacon_zone start']
     # What the switch's end changes. Every objective is on from the first minute: the gates keep the order. Who flies
     # to the carriage in practice and destroys it first passes the switch's stage with it. No waits in here: the event
     # that calls it goes on at once.
@@ -5173,7 +5174,7 @@ def switch_script():
              '// Stopwatch mode defending team (0=Axis, 1=Allies)', 'wm_set_defending_team 0', '',
              '// Winner on expiration of round timer (0=Axis, 1=Allies)', 'wm_setwinner 0', '',
              '// Stage: 0 Track Switch, 1 Blocker Carriage, 2 Radio Beacon', 'accum 0 set 0', '',
-             'wait 500', '// Spawns', 'setautospawn "Gas Works" 0', f'setautospawn "{ALLIED_NAMES[0]}" 1']
+             '// Before the players are put down, which is 300 ms after a restart', 'wait 200', '// Spawns', 'setautospawn "Gas Works" 0', f'setautospawn "{ALLIED_NAMES[0]}" 1']
     manager = transition(start)
     return '\n\n'.join([logic._block('game_manager', manager),
                        logic._block('switchbox', [('spawn', ['wait 200', 'constructible_class 3']),

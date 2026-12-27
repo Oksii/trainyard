@@ -2192,7 +2192,8 @@ def script():
                                     ('trigger post_open', [*logic.voices(BUILD_POST[1], BUILD_POST[0]), logic.remind('add', 1, BUILD_POST[1])]),
                                     ('trigger post_axis', [logic.remind('add', 1, BUILD_POST[1])])]),
         # Without the last stage the Axis have no start there.
-        logic._block('beacon_zone', [('spawn', []), ('trigger closed', ['setstate beacon_zone invisible', 'alertentity axis_last', 'setstate axis_south invisible',
+        logic._block('beacon_zone', [('spawn', []), ('trigger start', ['alertentity axis_last']),
+                                    ('trigger closed', ['setstate beacon_zone invisible', 'setstate axis_south invisible',
                                                                              'setstate beacon_mark invisible', 'setstate beacon_mark_allies invisible', 'setstate neutral_compost_toi invisible'])]),
         # Only a change of state sends the marker's new name and place to the clients and to who picks a start, so it goes off and on.
         # `accum 0` is the stage. 0 gives the command post while the Allies hold it, else the stage's own start: `setautospawn`
