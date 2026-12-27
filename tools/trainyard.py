@@ -351,6 +351,22 @@ textures/ty_switch/bark
         rgbGen identity
     }
 }
+textures/ty_switch/limb
+{
+    qer_editorimage models/mapobjects/tree_temperate_sd/trunk_temperate.tga
+    surfaceparm nonsolid
+    surfaceparm nomarks
+    {
+        map $lightmap
+        rgbGen identity
+    }
+    {
+        map models/mapobjects/tree_temperate_sd/trunk_temperate.tga
+        tcMod transform 0 1 1 0 0 0
+        blendFunc filter
+        rgbGen identity
+    }
+}
 textures/ty_switch/leaves_heart
 {
     qer_editorimage textures/ty_switch/leaves_heart.jpg

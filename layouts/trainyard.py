@@ -17,6 +17,7 @@ import numpy as np
 from claude_map import commandmap, logic, terrain
 from claude_map.layout import Texts
 from claude_map.mapfile import Box, Brush, Entity, FACE_NAMES, column, extrude, loft, origin, wedge
+from layouts import trainyard_handclips as handclips
 from layouts import trainyard_windows as win
 from layouts.trainyard_ground import BASE, SCALE, ground_at, height, mesh, xy
 
@@ -87,6 +88,7 @@ class Branch:
 
 TURF = 'temperate_sd/grass_path1'
 BARK = 'ty_switch/bark'
+LIMB = 'ty_switch/limb'
 # Straight tracks east of u 133. West of it they bend a quarter turn left, to the south, and end at the barricade on
 # the broken bridge; west_curve() lays the bend and layouts/trainyard_runaway.py what lies beyond.
 TRACKS = [(133,253,v) for v in (1016,1021,1026)]
@@ -1899,7 +1901,7 @@ class Yard:
             start = [(x+dx, y+dy, floor+h*(.28+i*.035)) for dx, dy in [(-5, -5), (5, -5), (5, 5), (-5, 5)]]
             mx, my, mz = (sum(q[k] for q in start)/4 for k in range(3))
             end = [(mx+(X-mx)*.35+r*cos(t), my+(Y-my)*.35+r*sin(t), Z+.2*h) for X, Y, Z in start]
-            self.brushes.append(loft(start, end, BARK, detail=True))
+            self.brushes.append(loft(start, end, LIMB, detail=True))      # walked through: one got from limb to roof
             self.brushes.append(Branch(centre, t+1.57*(i%2), .59*h*dome))
 
     def banks(self):
@@ -3151,8 +3153,6 @@ class Yard:
         self.lamp(187.5,976,YARD+140,260)
         # Smooth collision over door posts, sills, pilasters and pipes on the wing and the works' north face.
         B(199,970.6,199.4,971.5,YARD,476,'common/clip')
-        B(199,975,199.4,982.35,YARD,476,'common/clip')
-        B(199,982.35,201.5,983,YARD,476,'common/clip')
         B(206.5,982.35,228,983,YARD,476,'common/clip')
         # A short open stair like the FTL's.
         self.open_flight(192.3,988.4,198,996,'+v',YARD,UP,8)
@@ -4147,7 +4147,8 @@ class Yard:
                 self.poly([at(a,.16),at(b,.16),at(b,.42),at(a,.42)],foot,crest+6,BEAM)
             for z in (crest-104,crest-28):
                 self.poly([at(0,.16),at(1,.16),at(1,.28),at(0,.28)],z,z+7,BEAM)
-            self.poly([at(0,0),at(1,0),at(1,.42),at(0,.42)],foot,crest+72,'common/clip')
+            # Smooth to walk along, and no higher than the boards: a wall nobody saw stood over them.
+            self.poly([at(0,0),at(1,0),at(1,.42),at(0,.42)],foot,crest-8,'common/clip')
 
     def curved_bed(self):
         """West of u 133 the bed follows the rails round the bend to the
@@ -4980,11 +4981,14 @@ class Yard:
         found = json.loads(path.read_text()) if path.exists() else dict(pieces=[],cut={})
         self.cut_clips(found['cut'])
         for q in found['pieces']:
+            if handclips.cleared(q,[xy(u,v) for u,v,_ in self.trees]): continue
             self.brushes.append(Brush([(*map(tuple,f),'common/clip') for f in q['faces']],
                                       tuple(q['inside']),detail=True))
         for q in self.arch_clips:
             self.box(*q)
-        for x,y,z,X,Y,Z in OVER_GATES:
+        for c,z,Z in handclips.turned():
+            self.brushes.append(column(c,z,Z,'common/clip','common/clip','common/clip'))
+        for x,y,z,X,Y,Z in [*OVER_GATES,*handclips.CLIPS,*found.get('boxes',())]:
             self.brushes.append(Box((x,y,z),(X,Y,Z),{f:'common/clip' for f in FACE_NAMES},detail=True))
 
     def lift_clips(self):
@@ -4995,7 +4999,10 @@ class Yard:
         for b in self.brushes:
             faces = [f for f in b.lines() if f.startswith('(')] if isinstance(b,(Box,Brush)) else []
             points = [tuple(map(float,q)) for f in faces for q in re.findall(r'\( (\S+) (\S+) (\S+) \)',f)]
-            if faces and all(' common/clip ' in f for f in faces) and max(q[2] for q in points) > 330:
+            clip = faces and all(' common/clip ' in f for f in faces)
+            if clip and (e := box_of(b)) and handclips.old(e):
+                continue
+            if clip and max(q[2] for q in points) > 330:
                 x,y = np.mean(points,0)[:2]
                 cells.setdefault((int(x//2560),int(y//2560)),[]).append(b)
             else:

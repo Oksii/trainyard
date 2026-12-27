@@ -48,7 +48,7 @@ def solids(b, script, team, everything):
     return mr, out
 
 
-def climbs(pk3, everything=False, starts=None, boosts=1, team='allies', extra=(), without=(), halt=None):
+def climbs(pk3, everything=False, starts=None, boosts=1, team='allies', extra=(), without=(), halt=None, shift=0):
     """Rows x, y, feet z, how (1 a start, 2 alone, 3 with a boost), from, index, brush; and the solids.
     `halt(rows, bounds)` says which places nobody goes on from: every row of those is then a direct way in."""
     with zipfile.ZipFile(pk3) as z, tempfile.TemporaryDirectory() as d:
@@ -70,8 +70,8 @@ def climbs(pk3, everything=False, starts=None, boosts=1, team='allies', extra=()
     planes = np.ascontiguousarray(np.concatenate(sol), np.float64)
     bounds = np.array([extent(p) for p in sol], np.float64)
     m = b.models[0]
-    x0, y0 = np.floor(np.array(m.mins[:2])/8)*8
-    w, h = (int((m.maxs[k]-(x0, y0)[k])/8)+2 for k in (0, 1))
+    x0, y0 = np.floor(np.array(m.mins[:2])/8)*8-8+shift      # `shift`: a rim of 2 units lies between the places of one grid
+    w, h = (int((m.maxs[k]-(x0, y0)[k])/8)+3 for k in (0, 1))
     p = lambda a: a.ctypes.data_as(ctypes.c_void_p)
     lib.build(w, h, ctypes.c_double(x0), ctypes.c_double(y0), len(sol), p(first), p(count), p(planes), p(bounds))
     src = np.ascontiguousarray(np.array(starts, float).reshape(-1, 3))

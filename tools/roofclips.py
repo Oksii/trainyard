@@ -1,4 +1,6 @@
-"""Close the ways up to the roofs, and no more. A ledge one gets onto at a wall (a sill, a lamp, a pipe's collar) gets a slope
+"""No longer used to set clips: see layouts/trainyard_handclips.py and tools/clipspots.py.
+
+Close the ways up to the roofs, and no more. A ledge one gets onto at a wall (a sill, a lamp, a pipe's collar) gets a slope
 too steep to stand on. A roof that one jump off a teammate still reaches gets a low lip at that spot. Bullets pass.
 
     python3 tools/roofclips.py PK3 [--to FILE] [--go-on FILE] [--built] # writes layouts/NAME_roofclips.json; then build again

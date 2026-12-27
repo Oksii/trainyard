@@ -1254,7 +1254,6 @@ def courtyard(yard):
     for a, b in ((-15.6, -10.2), (-5.2, 0)):
         K.box(a, -.4, b, .5, BASE, BANK+118, BRICK)
         K.box(a-.05, -.5, b+.05, .6, BANK+118, BANK+126, CONCRETE)
-        K.box(a, -.4, b, .5, BANK+126, 240, CLIP)
     for s in (-10, -5.2):
         cylinder(yard, BRICK, *K.at(s, .05), BASE, BANK+132, 17, wrap=1)
         turned(yard, CONCRETE, [(0, 21), (6, 21), (12, .01)], K.xyz(s, .05, BANK+132), wrap=2)
@@ -1333,7 +1332,6 @@ def courtyard(yard):
     block(yard, [(187.6, 1101.4), (189, 1103.1), K.at(-15.4, -.4), K.at(-15.4, .5), (190.4, 1102.4), (188.6, 1100.8)], BASE, BANK+118, BRICK)
     wedge = [(187.5, 1101.5), (189, 1103.25), K.at(-15.3, -.5), K.at(-15.3, .6), (190.5, 1102.2), (188.6, 1100.7)]
     block(yard, wedge, BANK+118, BANK+126, CONCRETE)
-    block(yard, wedge, BANK+126, 240, CLIP)
 
 
 # ---- the bridge and the east bank ----------------------------------------
@@ -1392,11 +1390,7 @@ def bridge(yard):
     # look down through.
     for a, b in ((6.4, 22), (24.2, 37.6)):
         R.boards((.35, a), (.35, b), lambda x, a=a: deck(a+x)+44, FENCE, 5, wide=1.9, texture=ROOF)
-    m = 8
-    for i in range(m):
-        a, b = 6.4+31.2*i/m, 6.4+31.2*(i+1)/m
-        R.prism([(a, deck(a)+40), (b, deck(b)+40), (b, 420), (a, 420)], 's', .1, .6, CLIP)
-    # Cover on it: a container, crates, drums.
+    # No clip over them: whoever gets up there may go over. Cover on it: a container, crates, drums.
     base = min(deck(24), deck(31))-2
     R.container(1.2, 24, 4.2, 31, base, 96, 'green')      # from its top one sees over the boards
     R.crate(7, 19.4, deck(20)-3, 2.2)
@@ -2034,10 +2028,12 @@ def decor(yard):
     F.box(126, -1050, 127, -1048.6, 300, 384, RED)
     F.box(125.85, -1050.15, 127.15, -1048.45, 376, 388, CONCRETE)
     cylinder(yard, IRON, 126.5, 1049.3, 388, 420, 9, cap='ty_switch/culvert')          # one pot, shut on top
-    # Nobody on the hut's roof, nor from there on the wall. As columns, which cap_clips leaves alone: it had taken the
-    # wall's clip away as out of reach.
-    for a, b, c, d, z in ((120.3, 1043.9, 128.7, 1054, 288), (119, 1054, 171, 1061, 433)):
-        block(yard, [(a, b), (c, b), (c, d), (a, d)], z, 600, CLIP)
+    # The hut may be climbed; the wall behind it is closed along its edge instead. A boost off the stove's pot reaches
+    # 541, off the ridge 457.
+    for a, c, z in ((119, 140, 570), (140, 171, 480)):
+        block(yard, [(a, 1054), (c, 1054), (c, 1054.4), (a, 1054.4)], 433, z, CLIP)
+    # Across the long flat roof north of the yard, in case somebody gets up there after all.
+    block(yard, [(164.4, 960), (164.8, 960), (164.8, 970), (164.4, 970)], 433, 560, CLIP)
     F.box(121.7, -1044.6, 124.2, -1043.5, 178, 184, CONCRETE)
     yard.lamp(125, 1043, 250, 240, WARM)
     heap(yard, 130, 1049, 1.9, 34, 'ty_switch/culvert', 4)

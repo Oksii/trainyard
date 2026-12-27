@@ -39,9 +39,14 @@ The engine is the judge. A simulated player that did not reproduce the butted co
 
 ## Ways up and out
 
-`python3 tools/climbs.py PK3` floods every place a player can jump to, alone and with one boost (gcc needed, 20 s): whoever was boosted up stands there alone, so nobody boosts them again. `python3 tools/roofclips.py PK3` closes what leads onto a roof or out of the map and writes `layouts/NAME_roofclips.json` (30 s a turn, about 20 turns); build again after it, then run it once more on the new build to see that nothing is open. After the first result, `--go-on FILE --was OLD_JSON` runs it again without its tall pieces; OLD_JSON is the clip file the build was made with.
+Clips against climbing are set by hand, in `layouts/NAME_handclips.py`: `CLIPS` along the axes, `LINES` at an angle, `CLEAR` and `OLD` for what must go, `SPOTS` for places that must be shut or open. `python3 tools/clipspots.py PK3` tests the spots (a minute; `--plan` lays clips not built yet over an older build). It uses `tools/climbs.py`, which floods every place a player can jump to, alone and with one boost (gcc needed).
 
-- Close the step, not the roof (the user, 26 Dec 2026): a sill, lintel, lamp or pipe collar at a wall gets a slope of 53 degrees, about as high as the ledge is deep. A roof gets a lip only where one boost reaches it. Where a lip would be over 96 high, the foothold is closed instead.
+- Search on four grids 2 units apart. One grid of 8 units steps over a rim 2 to 6 units wide and calls an open roof shut (27 Dec 2026).
+- A roof's edge gets one unbroken line that covers the cornice and turns both corners. Pieces with gaps let players in and are steps themselves.
+- A line stands 143 over the highest place below it: 122 for a boost, 18 to step up on landing, 3 to spare.
+- Leave alone what people walk on, what leads nowhere, and everything indoors.
+- `tools/roofclips.py` chose clips by itself. It closed walkable walls and missed roofs: keep it for finding ways, not for setting clips.
+- A sill, lintel, lamp or pipe collar at a wall gets a slope of 53 degrees, about as high as the ledge is deep.
 - A slope only works against a wall. A player's box rests flat on the tip of a ridge that stands clear, and in a window whose glass stands back: the slope runs 16 into the wall.
 - Contact wires are walked through (`ty_switch/wire`, nonsolid): along them one got to every roof.
 - `KEEP` is never touched: the lamp and the broken window at -5512 -3455 and -5240 -3570, an intended jump. `FREE` stays climbable: the fallen wagons and the shed by the way to stage 2. `BARE`, the transformer yard, is closed at its walls and has nothing inside. `--built` adds to a finished build what it still lacks. Huts and sheds on their own (up to 480 long) stay free as well.
