@@ -610,15 +610,15 @@ def ramp_plate(r, z_low, z_high, rises, thick, top, sides):
     inside = pt((lo+hi)/2, (a0+a1)/2, (z_low+z_high)/2-thick/2)
     return Brush(planes, inside, detail=True)
 
-attack = 'Dynamite the track switch, then the blocker carriage west of the depot. Use the flank gates and plant inside the wagon.'
-defend = 'Hold the switch, then defend the blocker carriage west of the depot until time expires.'
+attack = 'Dynamite the track switch and then the blocker carriage. Follow the runaway train to the wreck and build the radio beacon on the helipad.'
+defend = 'Defend the track switch and the blocker carriage. If the train breaks through, stop the Allies from building the radio beacon on the helipad.'
 # The map's own name never changes, so `/callvote map trainyard` and players' configs go on working. The version is
 # only in the package's name: of several packages the game takes the alphabetically last. So a1 < b1 < b9 < final, but
 # b10 would come before b9, and a bare trainyard.pk3 before them all.
-VERSION = 'b4'
-stage = SimpleNamespace(name='trainyard', version=VERSION, title='Trainyard - Blocker Carriage',
+VERSION = 'b5'
+stage = SimpleNamespace(name='trainyard', version=VERSION, title='^7Trainyard',
     bounds=(-7500,-6300,3300,4200), timelimit=12, axis_respawn=30, allied_respawn=20,
-    texts=Texts(briefing=attack, allied_win='The blocker carriage is destroyed.',
+    texts=Texts(briefing=attack, allied_win='The Allies have broken through the rail yard.',
                 axis_win='The railway is secure.', allied_desc=attack, axis_desc=defend))
 objdata = f'''wm_mapdescription allied "{attack}"
 wm_mapdescription axis "{defend}"
@@ -2555,9 +2555,10 @@ class Yard:
         B(181,1036,213.5,1039.5,CAT-12,CAT,WOOD)
         self.open_flight(210.5,1039.5,213.5,1048.5,'-v',146,CAT,11)
         for u in range(182,210,3):
-            B(u,1039.34,u+.12,1039.5,CAT,CAT+38,IRON)
+            B(u,1039.37,u+.12,1039.47,CAT,CAT+38,IRON)
         for z in (CAT+18,CAT+38):
-            B(181,1039.38,210.5,1039.46,z,z+4,IRON)
+            # Project one unit beyond the uprights on both sides so players slide past.
+            B(181,1039.34,210.5,1039.5,z,z+4,IRON)
         for u in (189,198,207):
             B(u-.2,1039,u+.2,1039.4,146,CAT-12,BEAM)
         # Trusses well above head height, each with a lamp.
@@ -2576,9 +2577,9 @@ class Yard:
             self.lamp(u,1038,CAT-30,180,'.85 .89 1')
         self.lamp(198,1046,300,300)
         # Freight at the west end, clear of the underpass stair that now comes up there; the rest is in two mesh store
-        # rooms against the walls.
-        self.crate(181.3,1044.4,146,1.8)
-        self.crate(181.3,1044.4,146+54,1.4)
+        # rooms against the walls. Leave 42 units beside the west stair rail for a 36-unit player.
+        self.crate(181.05,1044.4,146,1.15)
+        self.crate(181.1,1044.4,146+34,1.05)
         # The mesh room by the foot of the catwalk stair is gone, so the stair can be reached; the fenced rooms are up
         # on the back wall instead (hall_lofts). Its crates stay.
         self.store(181,1036,185.6,1039.2,146,'d','c')
@@ -4636,13 +4637,12 @@ class Yard:
         # Railings round both stairwells. Between the flights the brick ends at the hall floor, and an iron railing
         # stands on it.
         def rail(a,b,c,d,z,posts):
-            # Bars a hair inside the posts on both axes, so no faces are shared.
-            a,b,c,d = (a+.05,b,c-.05,d) if c-a > d-b else (a,b+.05,c,d-.05)
-            a,b,c,d = (a,b+.05,c,d-.05) if c-a > d-b else (a+.05,b,c-.05,d)
+            # Continuous outer faces on both sides, including the corner posts.
+            # Recess the uprights so a player pushing into the rail slides past.
             for h in (z+20,z+40):
                 B(a,b,c,d,h-3,h,IRON)
             for u,v in posts:
-                B(u,v,u+.25,v+.25,z,z+37,IRON)
+                B(u+.05,v+.05,u+.20,v+.20,z,z+37,IRON)
         rail(187.95,979.2,188.2,983,YARD,[(187.95,979.2),(187.95,981.05),(187.95,982.75)])
         rail(183.6,1039.15,188.425,1039.4,146,[(183.6,1039.15),(185.9,1039.15),(188.175,1039.15)])
         rail(183.6,1039.4,183.85,1046.8,146,[(183.6,1042),(183.6,1044.3),(183.6,1046.55)])

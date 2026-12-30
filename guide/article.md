@@ -21,7 +21,7 @@ Each stage is named after its primary objective. Those have to be done, in that 
 - **The East Gate** closes the way from the Axis spawn to the East Tracks. Built, it keeps the Axis out.
 - **The Generator** holds the Side Gate up. Destroy it and the gate drops, which opens the Rail Works courtyard from the Low Road. Repair it and the gate comes back up.
 - **The Blocker Carriage** goes, and a train runs through on the middle track. It kills whoever it hits.
-- **The Radio Beacon** stands on the helipad. The moment it's built, the Allies win.
+- **The Radio Beacon** stands on the helipad. Stand or crouch against the round base to build with the pliers. You can also build from the top of the base, the ammunition chest or the bundled sleepers, even while prone. The moment it's built, the Allies win.
 - **The Command Post** Additional spawnpoint for Allies. It can be built in any stage.
 
 ### Explosives can destroy side objectives

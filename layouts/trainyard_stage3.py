@@ -1,5 +1,5 @@
 """The last stage of Trainyard: from the wreck along the canal, back
-east, to the helipad. An Allied engineer builds the radio beacon on the crate in
+east, to the helipad. An Allied engineer builds the radio beacon on the steel drum in
 the middle of the pad, where Dirty Bomb delivers its detonators.
 
 The layout is Dirty Bomb's own, measured in the map's package files,
@@ -938,6 +938,33 @@ def warehouse(yard):
     D.box(10.5, -5, 10.7, -2.5, STORE+158, STORE+163, IRON)
 
 
+# Pad frame, in plan units. Keep the footprints shared with the pliers trigger.
+CHEST = (29.95, 10.55, 32.5, 11.98)
+TIES = (32.6, 9.35, 34.1, 12.12)
+COVER_HEIGHT = 36
+
+
+def pad_cover(D):
+    """A low ammunition chest and a strapped bundle of spare railway sleepers."""
+    a, b, c, d = CHEST
+    lid = ('ty_switch/ammo_lid', (512, 256))
+    side = ('ty_switch/ammo_case', (512, 256))
+    end = ('ty_switch/ammo_end', (256, 256))
+    D.box(a, b, c, d, PAD, PAD+COVER_HEIGHT, side[0],
+          faces={'top': lid, '+t': side, '-t': side, '+s': end, '-s': end})
+
+    a, b, c, d = TIES
+    # Three layers with narrow seams. A smooth clip spans the seams.
+    for i in range(3):
+        for j in range(3):
+            s = a+j*.5
+            z = PAD+i*12
+            D.box(s, b, s+.48, d, z, z+11, WOOD)
+    for t in (b+.4, d-.56):
+        D.box(a-.02, t, c, t+.16, PAD, PAD+COVER_HEIGHT, ty.WIRE)
+    D.box(a, b, c, d, PAD, PAD+COVER_HEIGHT, CLIP)
+
+
 def pad(yard):
     D = Frame(yard, 138.5, 1145.2)
     # Its edge over the towpath, measured in the original (and its three pictures): one broad stair in the middle
@@ -1020,8 +1047,7 @@ def pad(yard):
     D.crate(16.4, 17.6, PAD, 2.4, True)
     D.crate(16.6, 20.2, PAD, 2.2)
     D.crate(16.6, 18.8, PAD+72, 1.8)
-    D.crate(30, 10, PAD, 2.4)
-    D.crate(32.6, 10.6, PAD, 1.9, True)
+    pad_cover(D)
     D.crate(37.4, 6.6, PAD, 2.4, True)
     # Two crates behind the eastern boards, as in the original, and stores in the corner by the bridge.
     E.crate(19.5, -4, PAD, 2.5)
@@ -1045,17 +1071,19 @@ def pad(yard):
     c, s = axis[0], axis[1]
     yard.brushes.append(column([(a[0]+p*c*22-q*s*26, a[1]+p*s*22+q*c*26) for p, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))], PAD, PAD+56,
                                CAULK, CAULK, CAULK, detail=True))
-    # Four lamp posts at the corners of a square about the beacon, bent over towards it.
-    cs, ct = 31.3, 14.65
-    for s, t in ((cs-11.6, ct-8.6), (cs-11.6, ct+8.6), (cs+11.6, ct-8.6), (cs+11.6, ct+8.6)):
-        x, y, _ = D.xyz(s, t, 0)
-        ends = (s+(1.3 if s < cs else -1.3), t+(.95 if t < ct else -.95))
-        X, Y, _ = D.xyz(*ends, 0)
-        # A foot of flat plates: the round one's body cut a hole in the floor wider than itself.
-        yard.brushes.append(column([(x+10*cos(k*tau/8), y+10*sin(k*tau/8)) for k in range(8)], PAD-4, PAD+14, IRON, IRON, IRON, detail=True))
-        tube(yard, IRON, [(x, y, PAD+10), (x, y, 118), (x+(X-x)*.2, y+(Y-y)*.2, 134), (x+(X-x)*.6, y+(Y-y)*.6, 142), (X, Y, 143)], 3)
-        lantern(yard, *D.at(*ends), 143, 440, WARM, 12)
-        yard.brushes.append(column([(x+5*cos(k*tau/6), y+5*sin(k*tau/6)) for k in range(6)], PAD, 118, CLIP, CLIP, CLIP, detail=True))
+    # Suspend the four shades from the warehouse and the opposite brick wall.
+    # Keep the former light origins. The loaded spans dip between the hangers.
+    for t in (7.0, 22.3):
+        left, right = 21, 41.6
+        span = [(10.7, 198), (16, 176), (left, 161), (31.3, 153),
+                (right, 161), (45, 177), (48.48, 198)]
+        tube(yard, ty.WIRE, [D.xyz(s, t, z) for s, z in span], 1.15)
+        for s, direction in ((10.7, 1), (48.48, -1)):
+            axis = (direction*D.c, -direction*D.s, 0)
+            turned(yard, IRON, [(-2, 7), (2, 7), (4, 2)], D.xyz(s, t, 198), axis)
+        for s in (left, right):
+            turned(yard, IRON, [(-4, 2), (0, 4), (3, 2)], D.xyz(s, t, 161))
+            lantern(yard, *D.at(s, t), 161, 440, WARM, 30)
     # Where the walls of different houses meet, a pier of brick between them.
     for q in (D.at(37, -.4), D.at(48.4, -.4)):
         cylinder(yard, RED, *q, PAD, 150, 20, cap=CONCRETE, wrap=2)
@@ -1779,7 +1807,7 @@ def objective(yard):
     world, yard.brushes = yard.brushes, []
     parts = yard.brushes
     # Three legs that lean together, tied by rings and braces.
-    high, bays = 264, 6
+    high, bays = 264, 3
     leg = lambda k, f: (x+(34-26*f)*cos(tau*k/3+radians(C.yaw)+pi), y+(34-26*f)*sin(tau*k/3+radians(C.yaw)+pi), top+high*f)
     for k in range(3):
         tube(yard, STEEL, [leg(k, 0), leg(k, 1)], 2.6)
@@ -1820,11 +1848,20 @@ def objective(yard):
         tube(yard, IRON, [p, tuple((m+n)/2-(10 if k == 2 else 0) for k, (m, n) in enumerate(zip(p, q))), q], 1.3)
     parts.append(column([(x+36*cos(k*tau/8), y+36*sin(k*tau/8)) for k in range(8)], top, top+150, CLIP, CLIP, CLIP, detail=True))
     beacon, yard.brushes = yard.brushes, world
-    trigger = column([P(*p) for p in C.rect(-4.2, -5.6, 4, 5.6)][::-1], PAD, top+60, *['common/trigger']*3, detail=True)
+    # A prone player reaches 40 units above the ground. Keep the rim just
+    # above that, within reach of a crouched player and anyone on the drum.
+    rim = [(x+82*cos(k*tau/24), y+82*sin(k*tau/24)) for k in range(24)]
+    triggers = [column(rim, PAD+41, top+20, *['common/trigger']*3, detail=True)]
+    # A standing player on the ground reaches 72 units. A prone player
+    # on the low cover reaches 76. Only extend the zone over the two props.
+    D = Frame(yard, 138.5, 1145.2)
+    for footprint in (CHEST, TIES):
+        corners = [P(*p) for p in D.rect(*footprint)][::-1]
+        triggers.append(column(corners, PAD+73, PAD+COVER_HEIGHT+46, *['common/trigger']*3, detail=True))
     yard.entities += [
         Entity('func_constructible', dict(scriptname='beacon', targetname='beacon', spawnflags='8'), beacon),
         Entity('trigger_objective_info', dict(scriptname='beacon_zone', targetname='beacon_zone', target='beacon',
-               track='the Radio Beacon', shortname='Radio Beacon', spawnflags='2'), [trigger]),
+               track='the Radio Beacon', shortname='Radio Beacon', spawnflags='2'), triggers),
         Entity('target_script_trigger', dict(scriptname='last_stage', targetname='last_stage', origin=origin(0, 80, 700))),
         ]
     S = Frame(yard, 207.7, 1185.6, 58.7)
@@ -2207,6 +2244,6 @@ def script():
                                       ('trigger auto_post', ['setautospawn "Command Post" 1']),
                                       *((f'trigger auto_{n}', [f'setautospawn "{called}" 1']) for n, called in enumerate(ty.ALLIED_NAMES))]),
         logic._block('wreck_ramp', [('spawn', ['wait 200', 'setstate wreck_ramp invisible'])]),
-        logic._block('beacon', [('spawn', ['wait 200', 'constructible_class 2', *CHARGE]), ('built final', built)]), *post_script(),
+        logic._block('beacon', [('spawn', ['wait 200', 'constructible_class 3', *CHARGE]), ('built final', built)]), *post_script(),
         # On the map from the start, as every objective.
         *(logic._block(m, [('spawn', [])]) for m in ('beacon_mark', 'beacon_mark_allies', 'car_mark', 'generator_mark'))])

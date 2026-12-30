@@ -116,19 +116,11 @@ global _MG =
 	{
 		AimVectors =
 		{
-			Vec3(0.157, -0.953, 0.259),
+			Vec3(0.061, -0.963, 0.262),
 		},
-		Position = Vec3(-4496.000, -3952.000, -2.875),
+		Position = Vec3(-4480.000, -3952.000, -2.875),
 	},
 	DEFEND_beacon_2 =
-	{
-		AimVectors =
-		{
-			Vec3(-0.963, 0.104, 0.249),
-		},
-		Position = Vec3(-4304.000, -4128.000, -2.875),
-	},
-	DEFEND_beacon_3 =
 	{
 		AimVectors =
 		{
@@ -136,15 +128,31 @@ global _MG =
 		},
 		Position = Vec3(-4480.000, -4320.000, -2.875),
 	},
+	DEFEND_beacon_3 =
+	{
+		AimVectors =
+		{
+			Vec3(0.986, -0.052, 0.159),
+		},
+		Position = Vec3(-4736.000, -4096.000, -2.875),
+	},
 	DEFEND_beacon_4 =
 	{
 		AimVectors =
 		{
-			Vec3(0.970, 0.151, 0.191),
+			Vec3(-0.930, -0.334, 0.153),
 		},
-		Position = Vec3(-4688.000, -4144.000, -2.875),
+		Position = Vec3(-4208.000, -4016.000, -2.875),
 	},
 	DEFEND_beacon_5 =
+	{
+		AimVectors =
+		{
+			Vec3(-0.623, 0.775, 0.109),
+		},
+		Position = Vec3(-4224.000, -4416.000, -2.875),
+	},
+	DEFEND_beacon_6 =
 	{
 		AimVectors =
 		{
@@ -152,29 +160,21 @@ global _MG =
 		},
 		Position = Vec3(-4752.000, -4400.000, -2.875),
 	},
-	DEFEND_beacon_6 =
-	{
-		AimVectors =
-		{
-			Vec3(-0.364, -0.926, 0.104),
-		},
-		Position = Vec3(-4320.000, -3728.000, -2.875),
-	},
 	DEFEND_beacon_7 =
 	{
 		AimVectors =
 		{
-			Vec3(-0.628, 0.772, 0.103),
+			Vec3(0.023, -0.995, 0.099),
 		},
-		Position = Vec3(-4208.000, -4432.000, -2.875),
+		Position = Vec3(-4480.000, -3680.000, -2.875),
 	},
 	DEFEND_beacon_8 =
 	{
 		AimVectors =
 		{
-			Vec3(-0.887, -0.451, 0.102),
+			Vec3(0.791, -0.606, 0.086),
 		},
-		Position = Vec3(-4096.000, -3920.000, -2.875),
+		Position = Vec3(-4864.000, -3808.000, -2.875),
 	},
 	ATTACK_beacon_1 =
 	{
@@ -204,9 +204,9 @@ global _MG =
 	{
 		AimVectors =
 		{
-			Vec3(-0.957, -0.286, -0.043),
+			Vec3(-0.964, -0.264, -0.040),
 		},
-		Position = Vec3(-3568.000, -3840.000, 80.803),
+		Position = Vec3(-3600.000, -3872.000, 76.108),
 	},
 	ATTACK_beacon_5 =
 	{
@@ -284,9 +284,9 @@ global _MG =
 	{
 		AimVectors =
 		{
-			Vec3(-0.361, 0.923, 0.133),
+			Vec3(-0.098, 0.986, 0.133),
 		},
-		Position = Vec3(-3456.000, -480.000, 170.125),
+		Position = Vec3(-3584.000, -512.000, 170.125),
 	},
 	ATTACK_carriage_1 =
 	{

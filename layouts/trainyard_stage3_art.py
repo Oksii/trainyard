@@ -180,6 +180,42 @@ def lift():
     return _jpeg(_weather(_tint(s, (108, 112, 110)), 41, .7))
 
 
+def ammo(part):
+    """Fitted olive-drab ammunition chest, with worn stencils and steel fittings."""
+    from PIL import Image, ImageDraw
+    from trainyard_paint import lettering
+    w, h = (256 if part == 'end' else 512), 256
+    sheet = Image.new('RGB', (w, h), '#565538')
+    pen = ImageDraw.Draw(sheet)
+    edge, glint, metal = '#292a21', '#94906b', '#605e4c'
+    pen.rectangle((0, 0, w-1, h-1), outline=edge, width=5)
+    pen.rectangle((5, 5, w-6, h-6), outline=glint, width=3)
+    if part == 'lid':
+        pen.rectangle((17, 15, w-18, h-16), outline='#45452e', width=4)
+        for text, y, size in (('U.S. AMMO', 110, 67), ('CAL .30   •   LOT 47', 169, 24)):
+            pen.text((w/2, y), text, font=lettering(size), anchor='mm', fill='#c4b383')
+    else:
+        pen.rectangle((0, 44, w, 53), fill=edge)
+        pen.line((0, 42, w, 42), fill=glint, width=3)
+        for x in (11, w-30):
+            pen.rectangle((x, 6, x+18, 249), fill=metal, outline=edge, width=2)
+            for y in (17, 67, 234):
+                pen.ellipse((x+5, y-4, x+13, y+4), fill=glint, outline=edge)
+        if part == 'case':
+            for x in (86, w-86):
+                pen.rectangle((x-20, 19, x+20, 106), fill=metal, outline=edge, width=4)
+                pen.rectangle((x-13, 61, x+13, 92), fill=edge, outline=glint, width=4)
+                pen.rectangle((x-17, 37, x+17, 49), fill=glint, outline=edge, width=2)
+            pen.text((w/2, 157), 'M1   •   LOT 47', font=lettering(26), anchor='mm', fill='#ad9e74')
+        else:
+            pen.rounded_rectangle((56, 88, 200, 156), radius=16, outline=edge, width=14)
+            pen.rectangle((50, 80, 206, 110), fill=metal, outline=edge, width=4)
+    wear = _noise(h, w, (7, 17, 43), 180)
+    grain = np.random.default_rng(42).normal(0, 8, (h, w))
+    colour = np.asarray(sheet, float)*(.66+.68*wear[..., None])+grain[..., None]
+    return _jpeg(_weather(colour, 183, .6))
+
+
 def radio():
     """The front of the radio beacon: dials, a scope, switches and lamps."""
     from PIL import Image, ImageDraw
@@ -360,6 +396,7 @@ def cladding():
 
 
 BOARDS = [
+    *((f'ammo_{p}', lambda part=p: ammo(part)) for p in ('case', 'lid', 'end')),
     ('castwall', castwall), ('hoarding', hoarding), ('silo', silo), ('cladding', cladding),
     ('lockgate', lockgate), ('lockstone', lockstone),
     *((f'box_{p}{s}', lambda p=p, q=q: container(p, q)) for p in PAINTS for s, q in (('', 'side'), ('_doors', 'doors'), ('_end', 'end'))),

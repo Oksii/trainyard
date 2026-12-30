@@ -120,6 +120,15 @@ def block_views(world):
     lo, hi = [min(b.mins[a] for b in sky) for a in (0, 1)], [max(b.maxs[a] for b in sky) for a in (0, 1)]
     faces = dict.fromkeys(FACE_NAMES, 'common/skip') | {'-z': 'common/hint'}
     world.brushes += [Box((*lo, z), (*hi, z+8), dict(faces)) for z in HINT_Z]
+    # The helipad and its approaches shared a 1024-wide leaf with views over
+    # the roofs. Keep the low courtyard separate from the bridge and streets.
+    for axis, cuts in enumerate(((-4864, -4608, -4352, -3840), (-4864, -4608, -4352, -3840), (112, 192))):
+        for cut in cuts:
+            low, high = [-5120, -5120, -64], [-3584, -3584, 280]
+            low[axis], high[axis] = cut, cut+8
+            sides = dict.fromkeys(FACE_NAMES, 'common/skip')
+            sides['-'+'xyz'[axis]] = 'common/hint'
+            world.brushes.append(Box(tuple(low), tuple(high), sides))
 
 
 # Where the terrain runs on into flat ground, in plan coordinates.
@@ -246,6 +255,64 @@ def in_canal(x, y):
     return trainyard_canal.inside(trainyard_canal.CANAL, u, v) or (924 <= v <= 1188 and abs(u-centre) < width+5)
 
 
+def hide_behind_sky(bsp):
+    """The south sky wall of the White Building yard screens the distant viaduct pier.
+
+    ET draws sky at infinity. Discard a detail group only when every ray from
+    the viewer leaf to its bounds crosses the full-height sky wall at v=1158.
+    Only renderer groups have cluster numbers beyond the stored PVS rows.
+    """
+    import struct
+    import numpy as np
+
+    data = bsp.read_bytes()
+    where = [struct.unpack_from('<ii', data, 8+8*i) for i in range(17)]
+    lumps = [data[o:o+n] for o,n in where]
+    cells = np.frombuffer(lumps[detailvis.LEAFS], '<i4').reshape(-1, 12).copy()
+    nodes = np.frombuffer(lumps[detailvis.NODES], '<i4').reshape(-1, 9).copy()
+    vis = lumps[detailvis.VIS]
+    count, width = struct.unpack_from('<ii', vis)
+    rows = (len(vis)-8)//width
+    bits = np.unpackbits(np.frombuffer(vis, 'u1', offset=8).reshape(rows, width), axis=1, bitorder='little')
+
+    # Separate the train breach from the landing. Both inherit all the original
+    # brushes and visibility, including which other clusters see players here.
+    pit, = np.flatnonzero(np.all(cells[:, 2:8] == [-6915,-3345,0,-6474,-3072,281], axis=1))
+    original = cells[pit, 0]
+    cells[cells[:, 0] >= rows, 0] += 2
+    for axis, cut in ((0, -6544), (1, -3330)):
+        old = cells[pit].copy()
+        plane = len(lumps[detailvis.PLANES])//16
+        direction = np.eye(3)[axis]
+        lumps[detailvis.PLANES] += struct.pack('<8f', *direction, cut, *-direction, -cut)
+        children = nodes[:, 1:3]
+        children[children == -1-pit] = len(nodes)
+        nodes = np.vstack([nodes, [plane, -1-len(cells), -1-pit, *old[2:8]]])
+        old[0], old[2+axis], cells[pit, 5+axis] = rows+axis, cut, cut
+        cells = np.vstack([cells, old])
+    order = np.r_[np.arange(rows), original, original, np.arange(rows, count)]
+    count, rows = count+2, rows+2
+    width = (count+63)//64*8
+    masks = np.zeros((rows, width*8), 'u1')
+    masks[:, :count] = bits[order[:rows]][:, order]
+    wall = -4125
+    groups = cells[(cells[:, 0] >= rows) & (cells[:, 6] < wall)]
+    valid = (cells[:, 3] <= cells[:, 6])  # skip the compiler’s empty sentinel leaf
+    for cell in cells[valid & (cells[:, 0] >= 0) & (cells[:, 0] < rows) & (cells[:, 3] > wall)]:
+        # Project the four extreme x coordinates at both ends of each y interval.
+        inside = np.ones(len(groups), bool)
+        for y in cell[[3, 6]]:
+            for target in groups[:, [3, 6]].T:
+                t = (y-wall)/(y-target)
+                inside &= cell[2] + t*(groups[:, 2]-cell[2]) > -7029
+                inside &= cell[5] + t*(groups[:, 5]-cell[5]) < -5769
+        masks[cell[0], groups[inside, 0]] = 0
+    lumps[detailvis.VIS] = struct.pack('<ii', count, width) + np.packbits(masks, axis=1, bitorder='little').tobytes()
+    lumps[detailvis.LEAFS] = cells.astype('<i4').tobytes()
+    lumps[detailvis.NODES] = nodes.astype('<i4').tobytes()
+    detailvis._write(bsp, data, where, lumps)
+
+
 def rework(bsp, scripts):
     """What is worked into the compiled BSP: how it is drawn, and which curves collide."""
     clear = depthpass.see_through(scripts)
@@ -262,6 +329,7 @@ def rework(bsp, scripts):
     merge.loosen(bsp)
     # The last stage's curves all have plain bodies behind them.
     print('curves without collision:', softcurves.add(bsp, lambda x, y, z: y < (1020-1061)*30))
+    hide_behind_sky(bsp)
 
 
 def main():
@@ -599,10 +667,10 @@ textures/ty_switch/{path}
     (out/'maps'/f'{name}.script').write_text(script())
     (out/'maps'/f'{name}.objdata').write_text(objdata)
     compile_all(yard, entities, shader, files, etl, out, home, args.pack, args.redraw)
-    # The picture on the loading screen, a 4:3 view stored square like the stock ones.
+    # Keep the paper frame and its transparent edges in the menu preview.
     from PIL import Image
-    shot = Image.open(Path(__file__).resolve().parents[1]/'layouts'/f'{name}_levelshot.jpg')
-    shot.convert('RGB').resize((512, 512), Image.LANCZOS).save(out/'levelshots'/f'{name}.tga')
+    shot = Image.open(Path(__file__).resolve().parents[1]/'layouts'/f'{name}_levelshot.png')
+    shot.convert('RGBA').resize((512, 512), Image.LANCZOS).save(out/'levelshots'/f'{name}.tga')
     package = build.pack(stage, out)
     with zipfile.ZipFile(package, 'a', zipfile.ZIP_DEFLATED) as archive:
         for path, data in files.items():

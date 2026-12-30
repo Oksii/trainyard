@@ -2,12 +2,12 @@
 
     python3 tools/check_trainyard.py reach
 
-Modes: reach, gate, side, slide, round, defuse, spawns, early, axis, timeout,
+Modes: reach, padlights, catwalk, stairrails, padedge, padstand, padcrouch, padprone, gate, side, slide, round, defuse, spawns, early, axis, timeout,
 repeat, beaconfirst, carfirst, forced, satchel, nades, east, eastsatchel, boxes, icon, south,
 nades400, east400, nolast, tracks, flat, climb, post, postaxis, postearly, postlost, starts1 to starts3, kept, keptnolast, crash1 to crash3, hunk. Up to three game checks can run side by side; repeat
 starts a server on a fixed port, so run it alone.
 """
-from math import hypot
+from math import cos, hypot, radians, sin
 from pathlib import Path
 import re
 import shutil
@@ -273,12 +273,86 @@ def run(mode,actions):
     return log
 
 
+def pad_positions(mode):
+    # The outer edge at 30-degree intervals, including where the props meet it.
+    if mode=='padprone':
+        # Lie parallel to the rim so the drum does not force the player upright.
+        return [(-4470,-4110,0,True), (-4544,-4179,-45,True),
+                (-4510,-4236,45,True), (-4375,-4110,90,False)]
+    ring = [(round(-4470+97*cos(radians(a))),round(-4110+97*sin(radians(a))),a+180,True)
+            for a in range(0,360,30)]
+    return [(-4641,-4200,21,False), (-4581,-4207,45,False),
+            (-4544,-4179,-45,True), (-4510,-4236,45,True), *ring]
+
+
+def pad_walk(mode):
+    # The server sends a skill event per successful tick, even when work has
+    # already begun. Use short bursts so the beacon never finishes in this test.
+    actions = ['set developer 1', 'set cl_showServerCommands 1', 'set g_debugSkills 1',
+               'set cg_bobup 0', 'set fixedtime 40', 'weaponbank 5', 'wait 50']
+    prone = ['+prone', 'wait 6', '-prone', 'wait 55']
+    for x,y,yaw,allowed in pad_positions(mode):
+        # Drop onto each prop, but start at ground level beside the drum.
+        z = 110 if allowed else 39
+        actions += [f'setviewpos {x} {y} {z} 5 {yaw} 0 1', 'wait 42']
+        if mode=='padprone':
+            actions += prone
+        if mode=='padcrouch':
+            actions += ['+movedown','wait 25']
+        actions += ['viewpos','wait 6','+attack','wait 12','-attack','wait 24']
+        if mode=='padprone':
+            actions += prone
+        if mode=='padcrouch':
+            actions += ['-movedown','wait 15']
+    return '\n'.join(actions)+'\n'
+
+
 def verify(mode,log):
     # Our own fireteam locations, not those ET:Legacy ships for an older map of this name.
     names = [l for l in (ROOT/'layouts'/f'{name}_loc.dat').read_text().splitlines() if l and not l.startswith('//')]
     loaded = {int(n) for n in re.findall(r'(\d+) locations loaded',log)}
     assert loaded == {len(names)}, f'{loaded} locations loaded, not {len(names)}'
     eyes = [tuple(map(int,m)) for m in re.findall(r'\((-?\d+) (-?\d+) (-?\d+)\) :',log)]
+    if mode in ('padstand','padcrouch','padprone'):
+        positions = pad_positions(mode)
+        spans = re.split(r'\(-?\d+ -?\d+ -?\d+\) : ',log)[2:]
+        assert len(spans) == len(positions) == len(eyes)-1, eyes
+        for (x,y,_,expected), eye, span in zip(positions, eyes[1:], spans):
+            assert hypot(eye[0]-x,eye[1]-y) < 5, eye
+            assert ('reason: constructing.' in span) == expected, (eye,expected)
+        if mode=='padprone':
+            for (_,_,z), target in zip(eyes[1:], (31,25,25,-11)):
+                assert abs(z-target) <= 2, eyes
+        else:
+            # Confirm the stance both behind the props and on their lids.
+            ground = 37 if mode=='padstand' else 13
+            for (_,_,z), height in zip(eyes[1:5], (0,0,36,36)):
+                assert abs(z-ground-height) <= 2, eyes
+        print(mode,len(positions),'positions verified')
+    if mode=='padlights':
+        # Cross all four former posts and end on the pad, clear of the feet.
+        assert len(eyes) == 5, eyes
+        ends = [(-4081,-4221), (-4393,-4470), (-4815,-4018), (-4555,-3755)]
+        for (x,y,z), (px,py) in zip(eyes[1:], ends):
+            assert hypot(x-px,y-py) < 12 and abs(z-37) <= 3, eyes
+    if mode=='stairrails':
+        east, south, north, across = eyes[-4:]
+        assert east[1] < -680 and south[1] < -730 and north[1] > -620 and across[0] < -4050, eyes
+        assert all(208 <= z <= 224 for x,y,z in eyes[-4:]), eyes
+    if mode=='catwalk':
+        # The player must get from the west door to the stair and back,
+        # pressing into the rail throughout both runs.
+        east, west = eyes[-2:]
+        assert east[0] > -3320 and west[0] < -4090, eyes
+        assert all(abs(y+472) <= 2 and z == 408 for _,y,z in (east, west)), eyes
+    if mode in ('beaconfirst','round','early','forced','padedge'):
+        assert log.index('(beacon) GScript Action: constructible_class 3') < log.index(
+            '(beacon) GScript Action: constructible_chargebarreq 1.5')
+    if mode=='padedge':
+        # Start work only after leaving the crates for the top of the drum.
+        assert len(eyes) >= 3 and eyes[-2][0] < -4590 and eyes[-1][2] >= 78, eyes
+        start = log.index('(beacon) GScript Event: buildstart final')
+        assert start > log.rindex(') : '), eyes
     if mode=='gate':
         check_gate(log)
         assert 260 < eyes[-1][1] < 300
@@ -358,8 +432,8 @@ def verify(mode,log):
         offsets = [log.index(event) for event in events]
         assert offsets == sorted(offsets)
         assert log.count('GScript Action: wm_setwinner 1') == 1
-        # The beacon takes one charge and a half: not done when the first is gone. What one full bar buys takes 2.5 s
-        # (the East Gate); past that the builder waits for the bar to refill.
+        # The beacon takes one charge and a half: not done when the first is gone. Class 3 needs more plier ticks. A
+        # solo engineer must also wait for charge.
         begun, done = (int(re.search(rf'(\d+) : \(beacon\) GScript Event: {e} final',log)[1]) for e in ('buildstart','built'))
         print('beacon built in',done-begun,'ms')
         assert 10000 < done-begun < 25000
@@ -649,6 +723,60 @@ set cg_draw2d 1
     if mode=='forced':
         # A server that wants every stage: nothing can be done before its time, as up to b2.
         run(mode,CAR.replace('JPEG carriage','JPEG premature')+BEACON.replace('beacon\n','beacon_early\n')+SWITCH+CAR+CRASH+BEACON)
+    if mode in ('padstand','padcrouch','padprone'):
+        run(mode,pad_walk(mode))
+    if mode=='padlights':
+        # Walk straight at the four poles from the reported view positions.
+        walks = [(-3910,-4024,65,-131,135), (-4431,-4650,37,77,100),
+                 (-4974,-4065,37,14,86), (-4513,-3626,37,-111,76)]
+        run(mode,'set timescale 1\nset fixedtime 16\nset cg_bobup 0\n'+''.join(f'''setviewpos {x} {y} {z} 0 {yaw} 0 1
+wait 25
++forward
+wait {frames}
+viewpos
+-forward
+wait 20
+''' for x,y,z,yaw,frames in walks))
+    if mode=='stairrails':
+        # Push into the east rail, both ways along the west rail, then across the pallet.
+        walks = [(-3918,-556,-107), (-4112,-600,-70), (-4112,-754,69), (-3918,-548,-160)]
+        run(mode,'set timescale 1\nset fixedtime 16\nset cg_bobup 0\n'+''.join(f'''setviewpos {x} {y} 210 19 {yaw} 0 1
+wait 25
++forward
+wait 84
+viewpos
+-forward
+wait 20
+''' for x,y,yaw in walks))
+    if mode=='catwalk':
+        run(mode,'set timescale 1\nset fixedtime 16\n'+''.join(f"""setviewpos {x} -447 408 19 {yaw} 0 1
+wait 25
++forward
+wait 390
+-forward
+wait 20
+viewpos
+wait 10
+""" for x,yaw in ((-4130,-20),(-3300,-160))))
+    if mode=='padedge':
+        run(mode,"""set fixedtime 32
+setviewpos -4641 -4200 37 9 21 0 1
+wait 60
+weaponbank 5
+wait 40
+viewpos
++attack
+wait 60
+-attack
+wait 20
+setviewpos -4470 -4110 84 60 0 0 1
+wait 40
+viewpos
++attack
+wait 60
+-attack
+wait 20
+""")
     if mode=='beaconfirst':
         run(mode,MAP+BEACON)
     if mode=='carfirst':

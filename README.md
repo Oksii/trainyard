@@ -3,7 +3,7 @@
 A stopwatch map for Wolfenstein: Enemy Territory, played on ET: Legacy. Allies
 dynamite the track switch, then the blocker carriage west of the depot, then
 follow the runaway train and build a radio beacon on the helipad. Axis hold until
-time runs out. The last stage and the rails' collision are options in the map script. The map is always called `trainyard`; the current package is the second beta, `trainyard_b2.pk3`.
+time runs out. The last stage and the rails' collision are options in the map script. The map is always called `trainyard`; the current package is the fifth beta, `trainyard_b5.pk3`.
 
 The map is generated from Python, not drawn in an editor
 ([why](docs/adr/0001-generator-is-source-of-truth.md)). The words used here are
@@ -18,9 +18,9 @@ python3 tools/trainyard.py
 
 This generates the map, checks its textures and script, compiles it with full
 light and full vis, draws the command map and writes
-`build/trainyard/trainyard_b2.pk3` (and the same file as `trainyard.pk3` for the tools). It takes about ten minutes (`--pack` repacks in
+`build/trainyard/trainyard_b5.pk3` (and the same file as `trainyard.pk3` for the tools). It takes about ten minutes (`--pack` repacks in
 under a minute when only the script, texts or images changed) and does not
-install anything. To play, copy `trainyard_b2.pk3` into
+install anything. To play, copy `trainyard_b5.pk3` into
 `~/Games/ETLegacy-dev/etmain/` and enter `/devmap trainyard`.
 
 You need Python 3.11 or newer with NumPy and Pillow, `gcc`, `q3map2` with ET support
@@ -67,11 +67,17 @@ rebuild if the caps changed.
 | `.claude/skills/et-mapping/` | How to make, check and release a map with these tools |
 | `docs/` | Why the map is generated, and outside mapping resources |
 
-The version is `VERSION` in `layouts/trainyard.py` and only names the package, so
-`/callvote map trainyard` keeps working. For the next version change it there and
-in `layouts/trainyard_readme.txt`, and write `releases/<version>.md`. `python3 tools/release.py`
-then shows what it would release, and with `--go` does it. With several packages installed the game takes
-the alphabetically last: b9 beats a1, but b10 would lose to b9.
+## Releases
+
+Read the [b5 release notes](releases/b5.md) for gameplay changes and installation instructions.
+The version appears in the package name. The map command stays `/callvote map trainyard`.
+If multiple packages are installed, ET picks the alphabetically last one. For example, b9 wins over both a1 and b10.
+
+For a new version, update `VERSION` in `layouts/trainyard.py` and the version in
+`layouts/trainyard_readme.txt`. Write the release notes in `releases/<version>.md`.
+The release tool uses that file directly and does not collect commit messages.
+Once the working tree is clean and the package matches the one tested in ET,
+run `python3 tools/release.py` to preview the release. Add `--go` to publish it.
 
 ## Licence
 
